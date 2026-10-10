@@ -1,36 +1,129 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Valegard
 
-## Getting Started
+Companion site for the **Valegard** D&D campaign — the last city of humanity, and
+the Delvers who leave it. First feature: the **Job Board**.
 
-First, run the development server:
+## Stack
+
+- Next.js 15 (App Router) + TypeScript
+- Tailwind CSS v4
+- Supabase (Postgres) for the job postings
+
+## Running it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Then open http://localhost:3000 — the board lives at `/job-board`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Supabase
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Project: `bacxcmliegiyjkrtuqxo` (eu-west-2).
 
-## Learn More
+`.env.local` already holds the connection values:
 
-To learn more about Next.js, take a look at the following resources:
+```
+NEXT_PUBLIC_SUPABASE_URL=https://bacxcmliegiyjkrtuqxo.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The publishable key is safe in the browser: the `jobs` table has row level
+security on with a read-only public policy, so the site can read postings and
+nobody can write them from the client.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+### One-time setup
 
-## Deploy on Vercel
+Open the [SQL editor](https://supabase.com/dashboard/project/bacxcmliegiyjkrtuqxo/sql),
+paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it.
+That creates the `jobs` table, the read policy, and the example postings.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The file is safe to re-run: it only adds what is missing, and seeding uses
+`on conflict do nothing`, so postings you have edited are never overwritten.
+Re-run it after pulling changes that add a column.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Until that runs, the board renders the same postings from
+`src/data/fallback-jobs.ts` and shows a small notice saying so — so the site
+never comes up empty.
+
+### Adding a posting
+
+Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
+
+| Column | Notes |
+| --- | --- |
+| `code` | Tag number shown large, e.g. `J-07`. Must be unique. |
+| `title` | Posting name under the code. |
+| `job_type` | Survey, Gathering, Recovery, Hunt, Escort, Extraction… |
+| `client` | Who posted it. |
+| `destination` | Where beyond the Barrier. |
+| `threat` | `Unknown` · `Low` · `Moderate` · `High` · `Extreme` (sets the dot colour). |
+| `reward` | Free text — shown in red ink. |
+| `duration` | Free text, e.g. `4 days`. |
+| `summary` | Shown when a player expands **Read brief**. |
+| `objectives` | Postgres `text[]`, one objective per entry. |
+| `notice` | Small caps line across the bottom of the tag. |
+| `status` | `open` · `claimed` · `expired` get a stamp. **`completed` is never rendered** — mark a finished job completed and it leaves the board while the row survives as a record. |
+| `sort_order` | Lower numbers pin higher on the board. |
+| `is_visible` | **The DM switch.** `false` keeps a drafted posting off the board. |
+
+The board revalidates once a minute, so edits appear without a redeploy.
+
+### Drafting postings the party cannot see
+
+Write as many postings as you like and leave `is_visible` unchecked. Flip it to
+true when the party is ready for that job.
+
+Hidden rows are filtered in the row level security policy itself, not just in
+the site's query — so a drafted posting is never sent to the browser at all,
+even though the publishable key is public. No spoilers in the network tab.
+
+`J-07` ships hidden as a working example.
+
+## Layout
+
+```
+src/app/page.tsx            Campaign intro
+src/app/job-board/page.tsx  Job board (server-rendered, fetches Supabase)
+src/app/religions/page.tsx  Religions of the Old World (static lore)
+src/components/JobBoard.tsx Filters + search
+src/components/JobTag.tsx   The pinned cargo-tag posting
+src/lib/jobs.ts             Types + data loading with fallback
+src/lib/supabase.ts         Supabase client
+src/data/fallback-jobs.ts   Seed postings used when the table is unavailable
+src/data/religions.ts       Religion lore — edit here, no database involved
+supabase/schema.sql         Table, RLS policy, seed data
+```
+
+## Troubleshooting
+
+### `EPERM: operation not permitted, open '...\.next\trace'`
+
+Two causes, in order of likelihood:
+
+**1. Two dev servers at once.** Both Next processes write the same `.next/trace`
+and the second one crashes. The giveaway is the line just above the error:
+
+```
+⚠ Port 3000 is in use by process 28720, using available port 3001 instead.
+```
+
+Stop the other server before starting a new one:
+
+```powershell
+Get-NetTCPConnection -LocalPort 3000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```
+
+**2. OneDrive locking build output.** The project lives in a synced folder, and
+OneDrive occasionally holds `.next/trace` open mid-write — most often during
+heavy sync, right after `npm install`. Clear the stale build directory and retry:
+
+```powershell
+cmd /c rd /s /q .next
+```
+
+Next.js writes that trace file unconditionally — there is no config flag to turn
+it off, and relocating `.next` outside the project via a junction breaks Node's
+module resolution. The durable fix is to keep the project outside OneDrive
+(e.g. `C:\dev\Valegard`).

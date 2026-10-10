@@ -1,103 +1,86 @@
-import Image from "next/image";
+import Link from "next/link";
+
+const LEAD = [
+  "The last great city of humanity, and for most of its citizens, the entire world.",
+  "For generations beyond counting, Valegard has stood beneath the protection of the Barrier, an immense magical boundary separating the city from the hostile world beyond. Inside, millions live their entire lives without ever crossing it.",
+  "Outside lie the remains of the old world. Abandoned settlements. Forgotten roads. Overgrown forests. Ancient ruins. Lost mines. Strange environments. And creatures that have made the lands humanity once inhabited their own.",
+  "Most people are perfectly happy staying on this side.",
+];
+
+const NAMES = ["Explorers", "Mercenaries", "Hunters", "Fools"];
 
 export default function Home() {
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="mx-auto max-w-3xl px-6 py-20">
+      <p className="display-caps text-center text-[0.6rem] text-[#9a8a6a]">
+        Welcome to
+      </p>
+      <h1 className="mt-3 text-center font-display text-5xl tracking-[0.12em] text-[#e9d4a6] sm:text-6xl">
+        VALEGARD
+      </h1>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
+      <hr className="mx-auto my-10 w-24 border-0 border-t border-[rgba(196,171,126,0.35)]" />
+
+      <div className="space-y-5 font-serif text-lg leading-relaxed text-[#d8c6a4]">
+        {LEAD.map((paragraph) => (
+          <p key={paragraph}>{paragraph}</p>
+        ))}
+
+        <p className="font-display text-xl tracking-[0.08em] text-[#e9d4a6]">
+          You are not most people.
+        </p>
+
+        <p>
+          Sooner or later, everyone in your group has found a reason to look
+          beyond the Barrier. Money. Curiosity. Adventure. Knowledge. Faith.
+          Rare materials. Something lost. Something to prove.
+        </p>
+
+        <p>
+          Whatever your reason, you have joined the growing number of people
+          willing to board an airship, leave the safety of Valegard behind and
+          venture into the unknown.
+        </p>
+
+        <p className="flex flex-wrap gap-x-6 gap-y-2 py-2">
+          {NAMES.map((name) => (
+            <span
+              key={name}
+              className="display-caps text-[0.68rem] text-[#b99f71]"
+            >
+              {name}
+            </span>
+          ))}
+        </p>
+
+        <p>
+          But most simply call them <em>Delvers</em>. And this is where your
+          story begins.
+        </p>
+      </div>
+
+      <section className="mt-16 border-t border-[rgba(196,171,126,0.2)] pt-10">
+        <h2 className="display-caps text-[0.65rem] text-[#9a8a6a]">
+          Beyond the Barrier
+        </h2>
+        <p className="mt-4 font-serif text-lg leading-relaxed text-[#d8c6a4]">
+          You begin as Level 1 characters operating out of an old workshop in
+          Valegard. Before each expedition, several opportunities are pinned to
+          the Job Board. You decide where to go. An airship takes you beyond the
+          Barrier. From there, you are on your own.
+        </p>
+        <p className="mt-4 font-serif text-lg italic text-[#b99f71]">
+          Explore. Gather. Fight. Discover. Extract. And hopefully come home
+          with something worth the trip.
+        </p>
+
+        <Link
+          href="/job-board"
+          className="display-caps mt-8 inline-block border border-[rgba(196,171,126,0.4)] px-6 py-3 text-[0.62rem] text-[#e2cb9c] transition-colors hover:border-[#d8bf8d] hover:bg-[#d8bf8d] hover:text-[#1b120a]"
         >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+          View the Job Board
+        </Link>
+      </section>
     </div>
   );
 }

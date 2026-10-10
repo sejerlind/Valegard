@@ -1,26 +1,510 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* Surfaces */
+  --wall: #1b120a;
+  --wall-deep: #0e0905;
+  --parchment: #f3e3bd;
+  --parchment-edge: #e3cf9f;
+
+  /* Inks */
+  --ink-brown: #6d4c22;
+  --ink-brown-soft: #9a7c4c;
+  --ink-value: #2f4a58;
+  --ink-dark: #3a2512;
+  --ink-red: #8c3a28;
+
+  /* Threat */
+  --threat-unknown: #5d5143;
+  --threat-low: #4a6a39;
+  --threat-moderate: #9a6a16;
+  --threat-high: #a2501c;
+  --threat-extreme: #8d2b20;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-wall: var(--wall);
+  --color-parchment: var(--parchment);
+  --color-ink-brown: var(--ink-brown);
+  --font-display: var(--font-display), Georgia, serif;
+  --font-serif: var(--font-serif), Georgia, serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  min-height: 100vh;
+  background-color: var(--wall);
+  background-image:
+    radial-gradient(
+      120% 90% at 50% -10%,
+      rgba(146, 102, 48, 0.22) 0%,
+      rgba(0, 0, 0, 0) 60%
+    ),
+    radial-gradient(
+      100% 100% at 50% 110%,
+      rgba(0, 0, 0, 0.55) 0%,
+      rgba(0, 0, 0, 0) 55%
+    );
+  background-attachment: fixed;
+  color: #e8d9bd;
+  font-family: var(--font-serif), Georgia, serif;
+}
+
+/* Faint grain over the whole wall. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.5'/%3E%3C/svg%3E");
+}
+
+/* ---------------------------------------------------------------- *
+ * Cargo tag                                                         *
+ * ---------------------------------------------------------------- */
+
+.tag {
+  position: relative;
+  padding: 2.6rem 1.6rem 1.2rem;
+  color: var(--ink-dark);
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(
+      90% 70% at 20% 10%,
+      rgba(255, 252, 240, 0.75) 0%,
+      rgba(255, 252, 240, 0) 60%
+    ),
+    radial-gradient(
+      80% 60% at 85% 95%,
+      rgba(150, 115, 62, 0.28) 0%,
+      rgba(150, 115, 62, 0) 65%
+    ),
+    linear-gradient(170deg, var(--parchment) 0%, var(--parchment-edge) 100%);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45) inset,
+    0 0 0 1px rgba(122, 92, 46, 0.25) inset,
+    0 14px 28px rgba(0, 0, 0, 0.5),
+    0 2px 6px rgba(0, 0, 0, 0.4);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.tag:hover {
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.45) inset,
+    0 0 0 1px rgba(122, 92, 46, 0.3) inset,
+    0 20px 38px rgba(0, 0, 0, 0.58),
+    0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Worn edge. */
+.tag::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  pointer-events: none;
+  box-shadow: 0 0 22px rgba(96, 68, 28, 0.35) inset;
+}
+
+.tag-pin {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 26px;
+  height: 26px;
+  transform: translate(-50%, -45%);
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle at 38% 30%,
+      #8e7a5c 0%,
+      #4a3a24 45%,
+      #241a0f 100%
+    );
+  box-shadow:
+    0 0 0 3px rgba(160, 126, 72, 0.35),
+    0 2px 5px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(0, 0, 0, 0.5);
+}
+
+.tag-pin::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #120c06, #000);
+  box-shadow: 0 1px 1px rgba(255, 240, 200, 0.25);
+}
+
+.tag-eyebrow {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-brown);
+}
+
+.tag-code {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 2.3rem;
+  font-weight: 500;
+  line-height: 1.1;
+  text-align: center;
+  color: var(--ink-dark);
+}
+
+.tag-title {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.05rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--ink-value);
+}
+
+.tag-rule {
+  border: 0;
+  border-top: 1px dotted rgba(109, 76, 34, 0.55);
+}
+
+.tag-rule-dashed {
+  border: 0;
+  border-top: 1px dashed rgba(109, 76, 34, 0.5);
+}
+
+.tag-row {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.42rem 0;
+  border-bottom: 1px dotted rgba(109, 76, 34, 0.5);
+}
+
+.tag-label {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-brown);
+}
+
+.tag-value {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.95rem;
+  text-align: right;
+  color: var(--ink-value);
+}
+
+.tag-value-reward {
+  color: var(--ink-red);
+}
+
+.tag-notice {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-brown-soft);
+}
+
+.tag-brief {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: #4a3420;
+}
+
+.tag-toggle {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-brown);
+  cursor: pointer;
+}
+
+.tag-toggle:hover {
+  color: var(--ink-red);
+}
+
+/* Status + threat chips -------------------------------------------- */
+
+.tag-stamp {
+  position: absolute;
+  top: 0.85rem;
+  right: -0.4rem;
+  padding: 0.18rem 0.6rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #f6ecd6;
+  background: var(--ink-red);
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.4);
+  transform: rotate(2deg);
+}
+
+.tag-stamp[data-status="claimed"] {
+  background: #6a5118;
+}
+
+.tag-stamp[data-status="completed"] {
+  background: #3f5536;
+}
+
+.tag-stamp[data-status="expired"] {
+  background: #4e4238;
+}
+
+.threat-dot {
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-right: 0.4rem;
+  border-radius: 50%;
+  vertical-align: 0.02rem;
+  background: var(--threat-unknown);
+}
+
+[data-threat="Low"] .threat-dot {
+  background: var(--threat-low);
+}
+[data-threat="Moderate"] .threat-dot {
+  background: var(--threat-moderate);
+}
+[data-threat="High"] .threat-dot {
+  background: var(--threat-high);
+}
+[data-threat="Extreme"] .threat-dot {
+  background: var(--threat-extreme);
+}
+
+/* ---------------------------------------------------------------- *
+ * Shared type                                                       *
+ * ---------------------------------------------------------------- */
+
+.display-caps {
+  font-family: var(--font-display), Georgia, serif;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+
+.filter-chip {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.6rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 0.4rem 0.8rem;
+  color: #c4ab7e;
+  border: 1px solid rgba(196, 171, 126, 0.3);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.filter-chip:hover {
+  color: #efdcb4;
+  border-color: rgba(196, 171, 126, 0.55);
+}
+
+.filter-chip[aria-pressed="true"] {
+  color: #1b120a;
+  background: #d8bf8d;
+  border-color: #d8bf8d;
+}
+
+/* ---------------------------------------------------------------- *
+ * Brief expand / collapse                                           *
+ * ---------------------------------------------------------------- */
+
+/* Height is set inline from the measured content height; see JobTag.tsx. */
+.tag-brief-wrap {
+  height: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    height 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 240ms ease;
+}
+
+.tag[data-open="true"] .tag-brief-wrap {
+  opacity: 1;
+}
+
+.tag-bullet {
+  color: var(--ink-brown);
+}
+
+.tag-toggle-caret {
+  display: inline-block;
+  margin-left: 0.4em;
+  transition: transform 340ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.tag[data-open="true"] .tag-toggle-caret {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tag-brief-wrap,
+  .tag-toggle-caret,
+  .tag {
+    transition: none;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * Creed plate (religions page)                                      *
+ * ---------------------------------------------------------------- */
+
+.creed-plate {
+  padding: 1.1rem 1.3rem;
+  color: var(--ink-dark);
+  background-color: var(--parchment);
+  background-image:
+    radial-gradient(
+      90% 70% at 20% 10%,
+      rgba(255, 252, 240, 0.7) 0%,
+      rgba(255, 252, 240, 0) 60%
+    ),
+    linear-gradient(170deg, var(--parchment) 0%, var(--parchment-edge) 100%);
+  border-radius: 3px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.4) inset,
+    0 0 0 1px rgba(122, 92, 46, 0.25) inset,
+    0 8px 18px rgba(0, 0, 0, 0.42);
+}
+
+.creed-row {
+  display: grid;
+  grid-template-columns: 9.5rem 1fr;
+  gap: 0.75rem;
+  align-items: baseline;
+  padding: 0.4rem 0;
+  border-bottom: 1px dotted rgba(109, 76, 34, 0.45);
+}
+
+.creed-value {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.98rem;
+  color: var(--ink-value);
+}
+
+.creed-saying {
+  margin-top: 0.85rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.05rem;
+  font-style: italic;
+  text-align: center;
+  color: var(--ink-red);
+}
+
+@media (max-width: 480px) {
+  .creed-row {
+    grid-template-columns: 1fr;
+    gap: 0.15rem;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * Jump links (religions page)                                       *
+ * ---------------------------------------------------------------- */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/*
+ * The reading column is max-w-3xl (48rem) and centred, so the rail is parked
+ * in the left margin. Hidden when that margin is too narrow to hold it.
+ */
+.toc-rail {
+  display: none;
+}
+
+@media (min-width: 1240px) {
+  .toc-rail {
+    display: block;
+    position: fixed;
+    top: 50%;
+    left: calc(50% - 24rem - 11.5rem);
+    width: 10rem;
+    transform: translateY(-50%);
+    z-index: 20;
+  }
+
+  .toc-inline {
+    display: none;
+  }
+}
+
+.toc-link {
+  display: block;
+  padding: 0.3rem 0 0.3rem 0.75rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.92rem;
+  line-height: 1.3;
+  color: #8d7a59;
+  border-left: 2px solid rgba(196, 171, 126, 0.2);
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.toc-link:hover {
+  color: #d8c6a4;
+  border-left-color: rgba(196, 171, 126, 0.5);
+}
+
+.toc-link[data-active="true"] {
+  color: #e9d4a6;
+  border-left-color: #c9a861;
+}
+
+.toc-chip {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #b99f71;
+  border-bottom: 1px solid transparent;
+  transition:
+    color 160ms ease,
+    border-color 160ms ease;
+}
+
+.toc-chip:hover {
+  color: #e9d4a6;
+}
+
+.toc-chip[data-active="true"] {
+  color: #e9d4a6;
+  border-bottom-color: #c9a861;
 }
