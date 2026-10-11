@@ -508,3 +508,265 @@ html {
   color: #e9d4a6;
   border-bottom-color: #c9a861;
 }
+
+/* ---------------------------------------------------------------- *
+ * World page                                                        *
+ * ---------------------------------------------------------------- */
+
+.map-frame {
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgba(196, 171, 126, 0.25),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+.district-card {
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(196, 171, 126, 0.22);
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.district-name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #e2cb9c;
+}
+
+.district-tags {
+  margin-top: 0.3rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.95rem;
+  color: #9a8a6a;
+}
+
+.world-link {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 0.75rem 1.5rem;
+  color: #e2cb9c;
+  border: 1px solid rgba(196, 171, 126, 0.4);
+  transition:
+    color 160ms ease,
+    background 160ms ease,
+    border-color 160ms ease;
+}
+
+.world-link:hover {
+  color: #1b120a;
+  background: #d8bf8d;
+  border-color: #d8bf8d;
+}
+
+/* ---------------------------------------------------------------- *
+ * Interactive city map                                              *
+ * ---------------------------------------------------------------- */
+
+.city-map {
+  position: relative;
+  overflow: hidden;
+  border-radius: 3px;
+  box-shadow:
+    0 0 0 1px rgba(196, 171, 126, 0.25),
+    0 18px 40px rgba(0, 0, 0, 0.55);
+}
+
+/*
+ * Hit areas sit over the labels already printed on the map, so they are
+ * invisible until pointed at. Sizes are percentages of the image, which
+ * keeps them aligned as it scales.
+ */
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border-radius: 4px;
+  cursor: pointer;
+  background: rgba(233, 212, 166, 0);
+  box-shadow: 0 0 0 0 rgba(233, 212, 166, 0);
+  transition:
+    background 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.map-pin[data-kind="district"] {
+  width: 15%;
+  height: 6.5%;
+}
+
+.map-pin[data-kind="landmark"],
+.map-pin[data-kind="gate"] {
+  width: 11%;
+  height: 5%;
+}
+
+.map-pin:hover,
+.map-pin[data-active="true"] {
+  background: rgba(233, 212, 166, 0.16);
+  box-shadow:
+    0 0 0 1px rgba(233, 212, 166, 0.55),
+    0 0 18px rgba(233, 212, 166, 0.3);
+}
+
+.map-pin:focus-visible {
+  outline: 2px solid #e9d4a6;
+  outline-offset: 2px;
+}
+
+.map-card {
+  position: absolute;
+  z-index: 5;
+  min-width: 12rem;
+  max-width: 17rem;
+  padding: 0.7rem 0.9rem;
+  pointer-events: none;
+  background: rgba(14, 9, 5, 0.94);
+  border: 1px solid rgba(196, 171, 126, 0.45);
+  border-radius: 2px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+}
+
+/* Keep the card inside the image near the edges. */
+.map-card[data-flip-x="right"] {
+  transform: translate(-10%, 0);
+}
+
+.map-card[data-flip-y="above"] {
+  margin-top: -1.2rem;
+  transform: translate(-10%, -100%);
+}
+
+.map-card[data-flip-x="left"][data-flip-y="above"] {
+  transform: translate(-90%, -100%);
+}
+
+.map-card[data-flip-x="left"][data-flip-y="below"] {
+  transform: translate(-90%, 1.2rem);
+}
+
+.map-card[data-flip-x="right"][data-flip-y="below"] {
+  transform: translate(-10%, 1.2rem);
+}
+
+.map-card-name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e9d4a6;
+}
+
+.map-card-note {
+  margin-top: 0.2rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.95rem;
+  color: #c4ab7e;
+}
+
+.map-card-kind {
+  margin-top: 0.45rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #7d6a4d;
+}
+
+/* Brief highlight on the list entry a pin jumps to. */
+.entry-flash {
+  animation: entry-flash 1.6s ease;
+}
+
+@keyframes entry-flash {
+  0%,
+  100% {
+    background: transparent;
+  }
+  18% {
+    background: rgba(216, 191, 141, 0.22);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .entry-flash {
+    animation: none;
+  }
+}
+
+/* ---------------------------------------------------------------- *
+ * Map stage: breakout width + fullscreen                            *
+ * ---------------------------------------------------------------- */
+
+/*
+ * The map wants to be wider than the reading column it sits in, so it
+ * breaks out and centres on the viewport instead. The 3rem trim keeps it
+ * clear of the scrollbar, which 100vw includes.
+ */
+.map-stage {
+  position: relative;
+  left: 50%;
+  width: min(calc(100vw - 3rem), 1600px);
+  transform: translateX(-50%);
+}
+
+.map-fullscreen {
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.75rem;
+  z-index: 6;
+  padding: 0.45rem 0.9rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #e9d4a6;
+  background: rgba(14, 9, 5, 0.82);
+  border: 1px solid rgba(196, 171, 126, 0.45);
+  border-radius: 2px;
+  cursor: pointer;
+  opacity: 0.75;
+  transition:
+    opacity 160ms ease,
+    background 160ms ease;
+}
+
+.map-fullscreen:hover {
+  opacity: 1;
+  background: rgba(14, 9, 5, 0.95);
+}
+
+/*
+ * Expanded view. The map is sized to the image's own 3:2 ratio so it fits
+ * the screen whole; the pins are percentages of .city-map, so that box must
+ * track the image exactly or they drift off their labels.
+ */
+.map-expanded-open {
+  overflow: hidden;
+}
+
+.map-stage[data-expanded="true"] {
+  position: fixed;
+  inset: 0;
+  left: 0;
+  z-index: 60;
+  width: 100%;
+  transform: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: rgba(10, 6, 3, 0.97);
+}
+
+.map-stage[data-expanded="true"] .city-map {
+  width: min(calc(100vw - 2rem), calc((100vh - 2rem) * 1.5));
+}

@@ -35,8 +35,17 @@ export default function RootLayout({
       <body className="antialiased">
         <div className="relative z-10 flex min-h-screen flex-col">
           <SiteHeader />
-          <main className="flex-1">{children}</main>
-          <footer className="border-t border-[rgba(196,171,126,0.15)] py-8 text-center">
+          {/* A landmark-navigation browser extension stamps
+              data-landmark-index onto header/nav/main/footer before React
+              hydrates. The suppression below applies only to the element it
+              sits on, so it covers exactly those wrappers, nothing inside. */}
+          <main className="flex-1" suppressHydrationWarning>
+            {children}
+          </main>
+          <footer
+            className="border-t border-[rgba(196,171,126,0.15)] py-8 text-center"
+            suppressHydrationWarning
+          >
             <p className="display-caps text-[0.55rem] text-[#7d6a4d]">
               Valegard · Beyond the Barrier
             </p>

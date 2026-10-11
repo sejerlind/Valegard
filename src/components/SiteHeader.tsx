@@ -2,19 +2,23 @@ import Link from "next/link";
 
 const NAV = [
   { href: "/", label: "Valegard" },
+  { href: "/world", label: "The World" },
   { href: "/job-board", label: "Job Board" },
   { href: "/religions", label: "Religions" },
 ];
 
 export function SiteHeader() {
   return (
-    <header className="border-b border-[rgba(196,171,126,0.15)]">
+    <header
+      className="border-b border-[rgba(196,171,126,0.15)]"
+      suppressHydrationWarning
+    >
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-5">
         <Link href="/" className="display-caps text-sm text-[#e2cb9c]">
           Valegard
         </Link>
 
-        <nav className="flex gap-6">
+        <nav className="flex gap-6" suppressHydrationWarning>
           {NAV.map((item) => (
             <Link
               key={item.href}
