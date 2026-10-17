@@ -43,6 +43,13 @@ The file is safe to re-run: it only adds what is missing, and seeding uses
 `on conflict do nothing`, so postings you have edited are never overwritten.
 Re-run it after pulling changes that add a column.
 
+### Migrations
+
+Changes that add columns to an existing table also ship as a standalone file
+in [`supabase/migrations/`](supabase/migrations), so you can apply just that
+change rather than re-reading the whole schema. They are safe to re-run and
+never overwrite values you have set.
+
 Until that runs, the board renders the same postings from
 `src/data/fallback-jobs.ts` and shows a small notice saying so — so the site
 never comes up empty.
@@ -61,6 +68,7 @@ Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
 | `threat` | `Unknown` · `Low` · `Moderate` · `High` · `Extreme` (sets the dot colour). |
 | `reward` | Free text — shown in red ink. |
 | `duration` | Free text, e.g. `4 days`. |
+| `party_min` / `party_max` | Recommended party size. Renders as `3–5 Delvers`, or `4 Delvers` when equal. Leave both null to hide the row. |
 | `summary` | Shown when a player expands **Read brief**. |
 | `objectives` | Postgres `text[]`, one objective per entry. |
 | `notice` | Small caps line across the bottom of the tag. |

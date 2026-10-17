@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import type { Job } from "@/lib/jobs";
+import { formatPartySize, type Job } from "@/lib/jobs";
 
 const STATUS_LABEL: Record<Job["status"], string> = {
   open: "Open",
@@ -40,6 +40,7 @@ export function JobTag({ job, index = 0 }: Props) {
   }, []);
 
   const hasBrief = Boolean(job.summary) || job.objectives.length > 0;
+  const party = formatPartySize(job);
   const tilt = [-0.7, 0.5, -0.4, 0.8, -0.6, 0.35][index % 6];
 
   return (
@@ -76,6 +77,7 @@ export function JobTag({ job, index = 0 }: Props) {
             </>
           }
         />
+        {party && <Row label="Party" value={party} />}
         <Row label="Duration" value={job.duration} />
         <Row label="Reward" value={job.reward} valueClassName="tag-value-reward" />
       </dl>

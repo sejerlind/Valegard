@@ -25,6 +25,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "HANDLE WITH CARE — MAPS RETURN TO THE REST",
     status: "open",
     sort_order: 10,
+    party_min: 3,
+    party_max: 4,
     is_visible: true,
   },
   {
@@ -47,6 +49,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "PERISHABLE — DELIVER WITHIN FOUR DAYS",
     status: "open",
     sort_order: 20,
+    party_min: 3,
+    party_max: 5,
     is_visible: true,
   },
   {
@@ -69,6 +73,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "REPORT TO THE WATCH BEFORE SPEAKING OF IT",
     status: "open",
     sort_order: 30,
+    party_min: 4,
+    party_max: 4,
     is_visible: true,
   },
   {
@@ -91,6 +97,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "HAZARD PAY INCLUDED — NO REFUND ON LOST GEAR",
     status: "open",
     sort_order: 40,
+    party_min: 4,
+    party_max: 6,
     is_visible: true,
   },
   {
@@ -113,6 +121,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "ESCORT CONTRACT — CLAIMED",
     status: "claimed",
     sort_order: 50,
+    party_min: 4,
+    party_max: 5,
     is_visible: true,
   },
   {
@@ -135,6 +145,8 @@ export const FALLBACK_JOBS: Job[] = [
     notice: "EXTREME HAZARD — NO RECOVERY OF REMAINS",
     status: "open",
     sort_order: 60,
+    party_min: 5,
+    party_max: 6,
     is_visible: true,
   },
 ];

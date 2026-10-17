@@ -23,6 +23,8 @@ create table if not exists public.jobs (
               check (status in ('open', 'claimed', 'completed', 'expired')),
   sort_order  integer not null default 0,
   is_visible  boolean not null default true,
+  party_min   integer,
+  party_max   integer,
   created_at  timestamptz not null default now()
 );
 
@@ -30,8 +32,26 @@ create table if not exists public.jobs (
 alter table public.jobs
   add column if not exists is_visible boolean not null default true;
 
+alter table public.jobs
+  add column if not exists party_min integer,
+  add column if not exists party_max integer;
+
+alter table public.jobs
+  drop constraint if exists jobs_party_size_check;
+
+alter table public.jobs
+  add constraint jobs_party_size_check check (
+    (party_min is null or party_min between 1 and 12)
+    and (party_max is null or party_max between 1 and 12)
+    and (party_min is null or party_max is null or party_min <= party_max)
+  );
+
 comment on column public.jobs.is_visible is
   'DM switch. false keeps a drafted posting off the public board.';
+comment on column public.jobs.party_min is
+  'Recommended party size, lower end. Null means unspecified.';
+comment on column public.jobs.party_max is
+  'Recommended party size, upper end. Null means unspecified.';
 
 create index if not exists jobs_status_idx on public.jobs (status);
 create index if not exists jobs_sort_idx on public.jobs (sort_order, code);
@@ -57,7 +77,7 @@ create policy "Job board is publicly readable"
 -- ---------------------------------------------------------------------------
 
 insert into public.jobs
-  (code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible)
+  (code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max)
 values
   ('J-01', 'The Hollow Mill', 'Survey', 'Cartographers'' Rest', 'Thornfall Basin', 'Low',
    '150 gp + mapping bonus', '2 days',
@@ -67,7 +87,7 @@ values
      'Sketch the mill interior and its mechanism',
      'Recover any ledgers or markings left by the millers'
    ],
-   'HANDLE WITH CARE — MAPS RETURN TO THE REST', 'open', 10, true),
+   'HANDLE WITH CARE — MAPS RETURN TO THE REST', 'open', 10, true, 3, 4),
 
   ('J-02', 'Ashfield Harvest', 'Gathering', 'Guild of Alchemical Arts', 'Cinderwood Flats', 'Moderate',
    '200 gp + one third of yield', '3 days',
@@ -77,7 +97,7 @@ values
      'Keep the crop dry and out of direct sun',
      'Note any second growth for the Guild''s records'
    ],
-   'PERISHABLE — DELIVER WITHIN FOUR DAYS', 'open', 20, true),
+   'PERISHABLE — DELIVER WITHIN FOUR DAYS', 'open', 20, true, 3, 5),
 
   ('J-03', 'Signal from Dunmoor', 'Recovery', 'Barrier Watch', 'Dunmoor Relay', 'Moderate',
    '400 gp', '4 days',
@@ -87,7 +107,7 @@ values
      'Recover the station log if it survives',
      'Do not answer the signal'
    ],
-   'REPORT TO THE WATCH BEFORE SPEAKING OF IT', 'open', 30, true),
+   'REPORT TO THE WATCH BEFORE SPEAKING OF IT', 'open', 30, true, 4, 4),
 
   ('J-04', 'Something in the Deep Cut', 'Hunt', 'Private — name sealed', 'Deep Cut Mine', 'High',
    '900 gp + salvage rights', '5 days',
@@ -97,7 +117,7 @@ values
      'Destroy whatever is nesting there',
      'Bring back proof the client will recognise'
    ],
-   'HAZARD PAY INCLUDED — NO REFUND ON LOST GEAR', 'open', 40, true),
+   'HAZARD PAY INCLUDED — NO REFUND ON LOST GEAR', 'open', 40, true, 4, 6),
 
   ('J-05', 'Pilgrimage to the Pale Chapel', 'Escort', 'Order of the Second Dawn', 'The Pale Chapel', 'Moderate',
    '300 gp + a boon of the Order', '6 days',
@@ -107,7 +127,7 @@ values
      'Hold the chapel through the night of the vigil',
      'Return every pilgrim to Valegard'
    ],
-   'ESCORT CONTRACT — CLAIMED', 'claimed', 50, true),
+   'ESCORT CONTRACT — CLAIMED', 'claimed', 50, true, 4, 5),
 
   ('J-06', 'The Sunken Vault', 'Extraction', 'Valegard Antiquities', 'Lake Mirrow', 'Extreme',
    '2,000 gp, paid on delivery', '8 days',
@@ -117,13 +137,13 @@ values
      'Open it with the key provided — no other method',
      'Extract the contents intact, whatever they are'
    ],
-   'EXTREME HAZARD — NO RECOVERY OF REMAINS', 'open', 60, true),
+   'EXTREME HAZARD — NO RECOVERY OF REMAINS', 'open', 60, true, 5, 6),
 
   -- Drafted, not on the board. Flip is_visible to true when the party is ready.
   ('J-07', 'The Long Dark Below', 'Expedition', 'Unspoken', 'Beneath the Barrier', 'Extreme',
    'To be negotiated', 'Unknown',
    'A draft posting. It will not appear on the board until is_visible is set to true.',
    array['Hidden until the DM says otherwise'],
-   'NOT YET POSTED', 'open', 70, false)
+   'NOT YET POSTED', 'open', 70, false, 4, 6)
 
 on conflict (code) do nothing;

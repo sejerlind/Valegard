@@ -30,6 +30,9 @@ export type Job = {
   sort_order: number;
   /** DM switch: false keeps a drafted posting off the board. */
   is_visible: boolean;
+  /** Recommended number of Delvers. Either end may be null. */
+  party_min: number | null;
+  party_max: number | null;
 };
 
 export type JobsResult = {
@@ -46,8 +49,28 @@ export function isOnBoard(job: Job): boolean {
   return job.status !== "completed";
 }
 
+/**
+ * Renders the recommended party size for a tag: "4 Delvers", "3–5 Delvers",
+ * "3+ Delvers" or "Up to 5 Delvers". Null when the DM set neither end.
+ */
+export function formatPartySize(
+  job: Pick<Job, "party_min" | "party_max">,
+): string | null {
+  const { party_min: min, party_max: max } = job;
+  const delvers = (n: number) => (n === 1 ? "Delver" : "Delvers");
+
+  if (min !== null && max !== null) {
+    return min === max
+      ? `${min} ${delvers(min)}`
+      : `${min}–${max} ${delvers(max)}`;
+  }
+  if (min !== null) return `${min}+ ${delvers(min)}`;
+  if (max !== null) return `Up to ${max} ${delvers(max)}`;
+  return null;
+}
+
 const SELECT =
-  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible";
+  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max";
 
 /**
  * Loads the job board. Falls back to the bundled seed jobs whenever Supabase
