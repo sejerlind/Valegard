@@ -102,7 +102,7 @@ export function CityMap() {
     <div className="map-stage" data-expanded={expanded} ref={stageRef}>
       <div className="city-map">
         <Image
-          src="/valegard-map.webp"
+          src="/valegard-map-v2.webp"
           alt="Map of Valegard: a walled circular city ringed by the Barrier, divided into six districts, with airship docks on the eastern edge."
           width={1536}
           height={1024}

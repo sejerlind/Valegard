@@ -1,7 +1,7 @@
 /*
  * Everything here comes from two sources and nothing else:
  *   - the player handout "What You Need to Know Before Making Your Character"
- *   - the labels printed on the city map (public/valegard-map.webp)
+ *   - the labels printed on the city map (public/valegard-map-v2.webp)
  * Do not add lore that is not in one of those.
  */
 
@@ -56,23 +56,35 @@ export type District = {
 
 /** District names and their taglines, exactly as printed on the map. */
 export const DISTRICTS: District[] = [
-  { name: "The Heights", tags: ["Government", "Nobility", "Temples"], map: { x: 55.0, y: 28.8 },
+  {
+    name: "The Heights",
+    tags: ["Government", "Nobility", "Temples"],
+    map: { x: 53.5, y: 29.8 },
   },
   {
     name: "The Scholar's Quarter",
     tags: ["Learning", "Research", "Archives"],
-    map: { x: 30.3, y: 34.0 },
+    map: { x: 31.0, y: 36.8 },
   },
-  { name: "The Market Quarter", tags: ["Trade", "Food", "People"], map: { x: 43.0, y: 46.7 },
+  {
+    name: "The Market Quarter",
+    tags: ["Trade", "Food", "People"],
+    map: { x: 43.2, y: 46.6 },
   },
-  { name: "The Foundries", tags: ["Industry", "Craft", "Production"], map: { x: 19.9, y: 49.8 },
+  {
+    name: "The Foundries",
+    tags: ["Industry", "Craft", "Production"],
+    map: { x: 21.0, y: 51.6 },
   },
-  { name: "The Warrens", tags: ["Homes", "People", "Opportunity"], map: { x: 69.9, y: 45.1 },
+  {
+    name: "The Warrens",
+    tags: ["Homes", "People", "Opportunity"],
+    map: { x: 68.9, y: 47.5 },
   },
   {
     name: "The Expedition Quarter",
     tags: ["Preparation", "Departure", "Discovery"],
-    map: { x: 72.3, y: 65.2 },
+    map: { x: 71.9, y: 68.4 },
   },
 ];
 
@@ -83,20 +95,37 @@ export type Landmark = {
   map: MapPoint;
 };
 
-/** Labelled locations on the map. */
+/** Labelled locations on the map, roughly north to south. */
 export const LANDMARKS: Landmark[] = [
-  { name: "The High Spire", note: "Grand Temple", map: { x: 46.4, y: 13.2 } },
-  { name: "The Citadel", note: "City Hall", map: { x: 65.8, y: 21.2 } },
-  { name: "The Grand Library", map: { x: 28.1, y: 24.5 } },
-  { name: "The Collegium", map: { x: 32.3, y: 38.7 } },
-  { name: "The Emberworks", note: "Smelters", map: { x: 16.7, y: 41.3 } },
-  { name: "The Deep Yards", note: "Warehouses", map: { x: 19.7, y: 68.4 } },
-  { name: "The Great Market", map: { x: 42.3, y: 51.5 } },
-  { name: "Your Workshop", map: { x: 50.6, y: 53.3 } },
-  { name: "The Heartwell", note: "Hospital", map: { x: 55.7, y: 61.1 } },
-  { name: "Saint Varis", note: "Temple", map: { x: 51.6, y: 67.1 } },
-  { name: "The Expedition Hall", map: { x: 67.3, y: 76.5 } },
-  { name: "The Airship Docks", map: { x: 84.7, y: 71.1 } },
+  { name: "The High Spire", note: "Grand Temple", map: { x: 46.0, y: 12.7 } },
+  { name: "The Citadel", note: "City Hall", map: { x: 64.3, y: 17.6 } },
+  { name: "The Grand Library", map: { x: 23.6, y: 23.5 } },
+  { name: "The Gilded Stage", note: "Theatre", map: { x: 71.4, y: 28.0 } },
+  { name: "The Collegium of Valegard", map: { x: 37.3, y: 28.8 } },
+  { name: "Museum of the Old World", map: { x: 18.7, y: 31.4 } },
+  { name: "The Scholar's Rest", note: "Tavern", map: { x: 42.0, y: 36.1 } },
+  { name: "The Rooftop Commons", map: { x: 74.6, y: 42.0 } },
+  { name: "The Emberworks", note: "Smelters", map: { x: 18.6, y: 42.9 } },
+  { name: "The Great Market", map: { x: 44.7, y: 51.0 } },
+  { name: "The Foundry Bell", map: { x: 18.8, y: 57.8 } },
+  { name: "The Night Market", map: { x: 45.6, y: 60.3 } },
+  {
+    name: "The Lantern Cellar",
+    note: "Performance",
+    map: { x: 76.6, y: 60.7 },
+  },
+  { name: "The Heartwell", note: "Hospital", map: { x: 55.3, y: 61.4 } },
+  { name: "The Fighting Pits", map: { x: 30.9, y: 63.5 } },
+  {
+    name: "The Skyworks",
+    note: "Airship Repairs",
+    map: { x: 89.3, y: 67.0 },
+  },
+  { name: "Saint Varis", note: "Temple", map: { x: 49.3, y: 69.9 } },
+  { name: "The Deep Yards", note: "Warehouses", map: { x: 20.3, y: 70.3 } },
+  { name: "The Wall of Names", note: "Memorial", map: { x: 58.7, y: 71.0 } },
+  { name: "The Airship Docks", map: { x: 88.4, y: 74.9 } },
+  { name: "The Expedition Hall", map: { x: 68.0, y: 75.4 } },
 ];
 
 export type Gate = {
@@ -107,7 +136,7 @@ export type Gate = {
 
 /** The three gates named on the map. */
 export const GATES: Gate[] = [
-  { name: "The Dawn Gate", note: "Main Gate", map: { x: 49.6, y: 94.5 } },
-  { name: "The East Gate", note: "Expeditions", map: { x: 95.6, y: 45.1 } },
-  { name: "North Gate", note: "Restricted Access", map: { x: 55.7, y: 2.7 } },
+  { name: "The Dawn Gate", note: "Main Gate", map: { x: 49.0, y: 95.8 } },
+  { name: "The East Gate", note: "Expeditions", map: { x: 95.7, y: 46.7 } },
+  { name: "North Gate", note: "Restricted Access", map: { x: 56.7, y: 3.0 } },
 ];
