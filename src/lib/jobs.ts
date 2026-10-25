@@ -33,6 +33,8 @@ export type Job = {
   /** Recommended number of Delvers. Either end may be null. */
   party_min: number | null;
   party_max: number | null;
+  /** Distance band beyond the Barrier, 1 (nearest) to 5. */
+  ring: number | null;
 };
 
 export type JobsResult = {
@@ -70,7 +72,7 @@ export function formatPartySize(
 }
 
 const SELECT =
-  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max";
+  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring";
 
 /**
  * Loads the job board. Falls back to the bundled seed jobs whenever Supabase

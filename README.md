@@ -69,6 +69,7 @@ Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
 | `reward` | Free text — shown in red ink. |
 | `duration` | Free text, e.g. `4 days`. |
 | `party_min` / `party_max` | Recommended party size. Renders as `3–5 Delvers`, or `4 Delvers` when equal. Leave both null to hide the row. |
+| `ring` | How far beyond the Barrier: `1` nearest the city to `5` furthest out. Null hides the row. Ring **names** live in [`src/data/rings.ts`](src/data/rings.ts), not the database. |
 | `summary` | Shown when a player expands **Read brief**. |
 | `objectives` | Postgres `text[]`, one objective per entry. |
 | `notice` | Small caps line across the bottom of the tag. |
@@ -77,6 +78,13 @@ Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
 | `is_visible` | **The DM switch.** `false` keeps a drafted posting off the board. |
 
 The board revalidates once a minute, so edits appear without a redeploy.
+
+### Naming the rings
+
+A posting stores only its ring number. The names are lore, so they live in
+[`src/data/rings.ts`](src/data/rings.ts) — fill in the five `name` fields
+there and every tag picks them up. While a name is blank the tag just reads
+`Ring II`, so nothing breaks before you have named them.
 
 ### Drafting postings the party cannot see
 

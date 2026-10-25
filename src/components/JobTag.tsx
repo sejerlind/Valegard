@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPartySize, type Job } from "@/lib/jobs";
+import { formatRing } from "@/data/rings";
 
 const STATUS_LABEL: Record<Job["status"], string> = {
   open: "Open",
@@ -41,6 +42,7 @@ export function JobTag({ job, index = 0 }: Props) {
 
   const hasBrief = Boolean(job.summary) || job.objectives.length > 0;
   const party = formatPartySize(job);
+  const ring = formatRing(job.ring);
   const tilt = [-0.7, 0.5, -0.4, 0.8, -0.6, 0.35][index % 6];
 
   return (
@@ -68,6 +70,7 @@ export function JobTag({ job, index = 0 }: Props) {
       <dl className="mb-3">
         <Row label="Client" value={job.client} />
         <Row label="Destination" value={job.destination} />
+        {ring && <Row label="Ring" value={ring} />}
         <Row
           label="Threat"
           value={
