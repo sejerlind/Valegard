@@ -1,19 +1,35 @@
 import type { Metadata } from "next";
-import { Cinzel, EB_Garamond } from "next/font/google";
+import localFont from "next/font/local";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
-const display = Cinzel({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+/*
+ * Self-hosted rather than next/font/google: that loader fetches font CSS
+ * from Google during the build, and the fetch failing is what broke the
+ * first Vercel deploy. Local files make the build reproducible offline.
+ * Both are variable fonts, so one file covers every weight we use.
+ */
+const display = localFont({
+  src: "../fonts/cinzel-latin-var.woff2",
+  weight: "400 700",
+  style: "normal",
   variable: "--font-display",
   display: "swap",
 });
 
-const serif = EB_Garamond({
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
-  style: ["normal", "italic"],
+const serif = localFont({
+  src: [
+    {
+      path: "../fonts/eb-garamond-latin-var.woff2",
+      weight: "400 600",
+      style: "normal",
+    },
+    {
+      path: "../fonts/eb-garamond-latin-italic-var.woff2",
+      weight: "400 600",
+      style: "italic",
+    },
+  ],
   variable: "--font-serif",
   display: "swap",
 });
