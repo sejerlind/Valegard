@@ -770,3 +770,175 @@ html {
 .map-stage[data-expanded="true"] .city-map {
   width: min(calc(100vw - 2rem), calc((100vh - 2rem) * 1.5));
 }
+
+/* ---------------------------------------------------------------- *
+ * Admin screens                                                     *
+ * ---------------------------------------------------------------- */
+
+.admin-label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #9a8a6a;
+}
+
+.admin-hint {
+  margin-top: 0.3rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.85rem;
+  color: #7d6a4d;
+}
+
+.admin-input {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1rem;
+  color: #e8d9bd;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid rgba(196, 171, 126, 0.3);
+  border-radius: 2px;
+  outline: none;
+}
+
+.admin-input:focus {
+  border-color: rgba(196, 171, 126, 0.65);
+}
+
+select.admin-input option {
+  background: #1b120a;
+}
+
+.admin-button,
+.admin-button-quiet,
+.admin-button-danger {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.58rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  padding: 0.6rem 1.1rem;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    color 150ms ease,
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.admin-button {
+  color: #1b120a;
+  background: #d8bf8d;
+  border: 1px solid #d8bf8d;
+}
+
+.admin-button:hover:not(:disabled) {
+  background: #e9d4a6;
+  border-color: #e9d4a6;
+}
+
+.admin-button-quiet {
+  display: inline-block;
+  color: #e2cb9c;
+  background: transparent;
+  border: 1px solid rgba(196, 171, 126, 0.4);
+}
+
+.admin-button-quiet:hover:not(:disabled) {
+  border-color: rgba(196, 171, 126, 0.8);
+  background: rgba(196, 171, 126, 0.1);
+}
+
+.admin-button-danger {
+  color: #d99484;
+  background: transparent;
+  border: 1px solid rgba(190, 95, 75, 0.45);
+}
+
+.admin-button-danger:hover:not(:disabled) {
+  color: #f6ecd6;
+  background: #8c3a28;
+  border-color: #8c3a28;
+}
+
+.admin-button:disabled,
+.admin-button-quiet:disabled,
+.admin-button-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.admin-error {
+  padding: 0.6rem 0.85rem;
+  font-family: var(--font-serif), Georgia, serif;
+  color: #f0c9bf;
+  background: rgba(140, 58, 40, 0.25);
+  border: 1px solid rgba(190, 95, 75, 0.5);
+  border-radius: 2px;
+}
+
+.admin-notice {
+  margin-bottom: 1.25rem;
+  padding: 0.6rem 0.85rem;
+  font-family: var(--font-serif), Georgia, serif;
+  color: #cfe0c2;
+  background: rgba(74, 106, 57, 0.22);
+  border: 1px solid rgba(110, 150, 90, 0.45);
+  border-radius: 2px;
+}
+
+.admin-panel {
+  padding: 1.5rem;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(196, 171, 126, 0.22);
+  border-radius: 3px;
+}
+
+.admin-heading {
+  margin-bottom: 1.25rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.1rem;
+  letter-spacing: 0.08em;
+  color: #e9d4a6;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.admin-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.9rem 1.1rem;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid rgba(196, 171, 126, 0.18);
+  border-radius: 3px;
+}
+
+.admin-code {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.95rem;
+  letter-spacing: 0.06em;
+  color: #c9a861;
+}
+
+.admin-chip {
+  padding: 0.1rem 0.5rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d8c6a4;
+  background: rgba(196, 171, 126, 0.18);
+  border-radius: 2px;
+}

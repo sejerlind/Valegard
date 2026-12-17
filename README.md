@@ -54,6 +54,38 @@ Until that runs, the board renders the same postings from
 `src/data/fallback-jobs.ts` and shows a small notice saying so — so the site
 never comes up empty.
 
+### Signing in as the DM
+
+The board is editable from the site at `/admin`, so you do not have to use the
+Supabase table editor. Set it up once:
+
+1. **Create your user.** Supabase dashboard → Authentication → Users → *Add
+   user*. Use your email, pick a password, and tick **Auto Confirm User** so no
+   confirmation email is needed. The password is yours — it is never stored in
+   this repo and I never see it.
+2. **Run the migration.** Paste
+   [`supabase/migrations/2026-12-17_admin_auth.sql`](supabase/migrations/2026-12-17_admin_auth.sql)
+   into the SQL editor and run it.
+3. **Grant yourself admin.** The last few lines of that file are commented out.
+   Uncomment them, change the address to yours, and run them.
+4. Go to `/admin/login` and sign in.
+
+Turn **off** public signups while you are in there (Authentication → Sign In /
+Providers → *Allow new users to sign up*). It is not what protects the board —
+the rules below do — but there is no reason to let strangers register.
+
+#### How the protection actually works
+
+Signing in is not enough to change anything. Every write is checked by row level
+security against an `admins` table, so an account that is not listed there is
+refused by Postgres itself. The `/admin` route guard is only a convenience that
+saves you looking at a screen you cannot use.
+
+That means the publishable key stays safe in the browser: it grants reading
+visible postings and nothing more.
+
+To add a co-DM, create their user and insert their id into `public.admins`.
+
 ### Adding a posting
 
 Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
@@ -106,7 +138,11 @@ src/app/religions/page.tsx  Religions of the Old World (static lore)
 src/components/JobBoard.tsx Filters + search
 src/components/JobTag.tsx   The pinned cargo-tag posting
 src/lib/jobs.ts             Types + data loading with fallback
-src/lib/supabase.ts         Supabase client
+src/lib/supabase.ts         Public read-only Supabase client
+src/lib/supabase/           Session-aware clients for the admin screens
+src/middleware.ts           Refreshes the session, guards /admin
+src/app/admin/              Sign-in page and the posting editor
+src/components/admin/       Admin forms and list
 src/data/fallback-jobs.ts   Seed postings used when the table is unavailable
 src/data/religions.ts       Religion lore — edit here, no database involved
 supabase/schema.sql         Table, RLS policy, seed data
