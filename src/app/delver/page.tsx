@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JobTag } from "@/components/JobTag";
-import { getJoinedJobs } from "@/lib/jobs-server";
+import { CharacterForm } from "@/components/CharacterForm";
+import {
+  getJoinedJobs,
+  getMyCharacter,
+  getPartyNames,
+} from "@/lib/jobs-server";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -14,6 +19,8 @@ export const dynamic = "force-dynamic";
 export default async function DelverPage() {
   const user = await getUser();
   const joined = await getJoinedJobs();
+  const character = await getMyCharacter();
+  const names = await getPartyNames(joined);
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
@@ -28,6 +35,13 @@ export default async function DelverPage() {
       </header>
 
       <hr className="mx-auto my-12 w-24 border-0 border-t border-[rgba(196,171,126,0.35)]" />
+
+      <section className="mb-14">
+        <h2 className="display-caps mb-4 text-[0.65rem] text-[#9a8a6a]">
+          Your character
+        </h2>
+        {user && <CharacterForm userId={user.id} character={character} />}
+      </section>
 
       <section>
         <h2 className="display-caps text-[0.65rem] text-[#9a8a6a]">
@@ -54,6 +68,7 @@ export default async function DelverPage() {
                 job={job}
                 index={index}
                 viewerId={user?.id ?? null}
+                names={names}
               />
             ))}
           </div>

@@ -14,9 +14,12 @@ import { partyStanding, type Job } from "@/lib/jobs";
 export function PartyButton({
   job,
   viewerId,
+  names = {},
 }: {
   job: Job;
   viewerId: string | null;
+  /** Account id to character name, for the ones that have a character. */
+  names?: Record<string, string>;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,6 +30,11 @@ export function PartyButton({
     viewerId && job.job_signups?.some((s) => s.user_id === viewerId),
   );
   const closed = job.status === "completed" || job.status === "expired";
+
+  /* Anyone without a character shows as "a delver" rather than an id. */
+  const roster = (job.job_signups ?? []).map(
+    (signup) => names[signup.user_id] ?? "a delver",
+  );
 
   async function run(fn: "join_job" | "leave_job") {
     setBusy(true);
@@ -48,6 +56,8 @@ export function PartyButton({
       <p className="tag-party-count" data-full={full}>
         {count === 0 ? "Nobody signed up yet" : label}
       </p>
+
+      {roster.length > 0 && <p className="tag-party-roster">{roster.join(" · ")}</p>}
 
       {viewerId && !closed && (
         <button

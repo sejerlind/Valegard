@@ -148,9 +148,29 @@ have set. Run them in date order.
 | `2026-12-18_oauth.sql` | OAuth, so the MCP connector can sign people in |
 | `2026-12-18_private_board.sql` | Closes the board: reading needs an account |
 | `2026-12-18_party_signups.sql` | A party signs up together |
+| `2026-12-19_characters.sql` | A character per player, and party names |
 
 `private_board` wants the matching code deployed first. Between running it and
 that deploy, the board would fall back to the bundled example postings.
+
+### Characters
+
+Each player sets a character on their `/delver` page: name, ancestry, class,
+level, and optionally a link to their D&D Beyond sheet. Party lists then read
+`Thorin · Mazira · Sel` rather than email fragments. Anyone without one shows
+as "a delver", so nothing breaks before they fill it in.
+
+**Nothing is read from D&D Beyond.** They have no supported API — their own
+staff say the character JSON is internal and may change without warning — so
+the link is a shortcut to the sheet and the fields are typed in. The service
+does answer requests, so auto-filling those fields is possible later; it is
+not built on, because a change at their end would quietly produce wrong
+numbers rather than an obvious failure.
+
+Characters use ordinary row level security rather than the functions the rest
+of the schema leans on: the row is the unit of ownership, so "your own row"
+states the rule exactly. Every member can read every character, which is what
+lets a party name itself.
 
 ### Signing up for a job
 

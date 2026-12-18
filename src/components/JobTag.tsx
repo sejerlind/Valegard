@@ -18,9 +18,16 @@ type Props = {
   index?: number;
   /** The signed-in reader, so a tag can show whether it is theirs. */
   viewerId?: string | null;
+  /** Account id to character name, for the party list. */
+  names?: Record<string, string>;
 };
 
-export function JobTag({ job, index = 0, viewerId = null }: Props) {
+export function JobTag({
+  job,
+  index = 0,
+  viewerId = null,
+  names = {},
+}: Props) {
   const [open, setOpen] = useState(false);
   const [briefHeight, setBriefHeight] = useState(0);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -135,7 +142,7 @@ export function JobTag({ job, index = 0, viewerId = null }: Props) {
         </>
       )}
 
-      <PartyButton job={job} viewerId={viewerId} />
+      <PartyButton job={job} viewerId={viewerId} names={names} />
 
       <hr className="tag-rule-dashed mt-4 mb-2" />
       <p className="tag-notice">

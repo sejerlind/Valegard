@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JobBoard } from "@/components/JobBoard";
-import { getJobs } from "@/lib/jobs-server";
+import { getJobs, getPartyNames } from "@/lib/jobs-server";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -18,6 +18,7 @@ export const dynamic = "force-dynamic";
 export default async function JobBoardPage() {
   const { jobs, source, message } = await getJobs();
   const user = await getUser();
+  const names = await getPartyNames(jobs);
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-16">
@@ -40,7 +41,7 @@ export default async function JobBoardPage() {
         </p>
       )}
 
-      <JobBoard jobs={jobs} viewerId={user?.id ?? null} />
+      <JobBoard jobs={jobs} viewerId={user?.id ?? null} names={names} />
     </div>
   );
 }

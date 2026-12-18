@@ -21,9 +21,11 @@ function matches(job: Job, filter: Filter) {
 export function JobBoard({
   jobs,
   viewerId,
+  names,
 }: {
   jobs: Job[];
   viewerId: string | null;
+  names: Record<string, string>;
 }) {
   const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
@@ -83,6 +85,7 @@ export function JobBoard({
               job={job}
               index={index}
               viewerId={viewerId}
+              names={names}
             />
           ))}
         </div>
