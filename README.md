@@ -146,7 +146,15 @@ src/components/admin/       Admin forms and list
 src/data/fallback-jobs.ts   Seed postings used when the table is unavailable
 src/data/religions.ts       Religion lore — edit here, no database involved
 supabase/schema.sql         Table, RLS policy, seed data
+supabase/migrations/        Column additions, safe to re-run
+mcp/                        MCP server for reading and posting jobs
 ```
+
+## Asking an assistant about the board
+
+[`mcp/`](mcp) holds an MCP server. Point Claude at it and you can ask about
+postings in conversation; sign it in as a DM and you can post and edit that way
+too. Setup is in [`mcp/README.md`](mcp/README.md).
 
 ## Troubleshooting
 
