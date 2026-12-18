@@ -182,6 +182,26 @@ function explain(message) {
 // Server
 // ---------------------------------------------------------------------------
 
+/*
+ * An update that changes nothing returns an empty array whether the code is
+ * wrong or the row exists but the database refused the write. Look it up so
+ * the caller is told which it was.
+ */
+async function explainNoRows(code) {
+  try {
+    const rows = await supabase.select("jobs", {
+      columns: "code",
+      filters: [`code=ilike.${encodeURIComponent(safeTerm(code))}`],
+      limit: 1,
+    });
+    return rows.length
+      ? `${rows[0].code} exists, but the database refused the change: this account is not an admin.`
+      : `No posting with code ${code}.`;
+  } catch {
+    return `No posting with code ${code}.`;
+  }
+}
+
 const server = new McpServer({ name: "valegard", version: "1.0.0" });
 
 server.registerTool(
@@ -407,7 +427,7 @@ function registerAdminTools() {
       } catch (error) {
         return fail(explain(error.message));
       }
-      if (!data?.length) return fail(`No posting with code ${code}.`);
+      if (!data?.length) return fail(await explainNoRows(code));
       return text(`Updated ${data[0].code}: ${Object.keys(patch).join(", ")}.`);
     },
   );
@@ -432,7 +452,7 @@ function registerAdminTools() {
       } catch (error) {
         return fail(explain(error.message));
       }
-      if (!data?.length) return fail(`No posting with code ${code}.`);
+      if (!data?.length) return fail(await explainNoRows(code));
       return text(
         `${data[0].code} is now ${visible ? "on the board" : "hidden"}.`,
       );
