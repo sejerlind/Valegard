@@ -7,7 +7,7 @@ There are two, for different situations.
 | Setup | A URL. Nothing to install | Clone, `npm install`, edit a config file |
 | Needs Node | No | Yes |
 | Can read the board | Yes | Yes |
-| Can post and edit | No | Yes, signed in as an admin |
+| Can post and edit | Yes, with a token | Yes, signed in as an admin |
 | Works in the claude.ai web app | Yes | No |
 
 **Give the remote one to anybody who just needs to ask questions.** Use the
@@ -22,12 +22,39 @@ client:
 https://<your-vercel-domain>/api/mcp
 ```
 
-No sign-in, no install, works on a phone. It offers `list_jobs`, `get_job` and
-`list_rings`, and sees exactly what the public board shows — hidden drafts and
-completed postings are not reachable through it.
+No sign-in, no install, works on a phone. Without a token it offers
+`list_jobs`, `get_job`, `list_rings` and `whoami`, and sees exactly what the
+public board shows — hidden drafts and completed postings are not reachable.
 
-It is read-only on purpose: anyone with the URL can reach it, so it is given no
-power the public website does not already give away.
+### Letting the remote one post
+
+Set three environment variables in Vercel, then add the token to the connector
+as an `Authorization` header:
+
+| Variable | What it is |
+| --- | --- |
+| `VALEGARD_MCP_TOKEN` | A long random string you invent. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` |
+| `VALEGARD_MCP_EMAIL` | A Supabase account that is in `admins`. A dedicated one is tidier than your own |
+| `VALEGARD_MCP_PASSWORD` | That account's password |
+
+Redeploy, then in the connector set a request header:
+
+```
+Authorization: Bearer <your token>
+```
+
+`create_job`, `update_job` and `set_job_visibility` then appear. Call `whoami`
+to check: it says whether the session may post, and why not if it cannot.
+
+The token only decides whether the posting tools are offered. The write itself
+is made as that Supabase account, so row level security still decides what may
+change — a leaked token can do no more than that account is an admin for, and
+revoking it is one environment variable.
+
+Deleting is not exposed here either.
+
+Note that request-header auth on claude.ai is a beta limited to some
+organisations. Claude Code can always send the header.
 
 ## Local: a server that can post
 

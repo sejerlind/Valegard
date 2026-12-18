@@ -2,12 +2,11 @@
  * Remote MCP endpoint, so an assistant can be pointed at the deployed site
  * with nothing to install and no repository to clone.
  *
- * Read only, deliberately. It is reachable by anyone who has the URL, so it
- * is given exactly what the public job board already shows: visible,
- * unfinished postings. Hidden drafts and completed records stay out of it,
- * and row level security enforces that regardless of what this file asks
- * for. Posting still goes through the signed-in admin screens or the local
- * MCP server in mcp/, both of which can prove who is asking.
+ * Read tools are open: anyone with the URL gets exactly what the public
+ * board shows, and nothing more. Posting tools appear only for a caller
+ * that sends the shared token, and the write itself is made as a real
+ * Supabase account, so row level security still decides what may change.
+ * See src/lib/mcp-admin.ts.
  *
  * Speaks JSON-RPC over HTTP directly rather than through the MCP SDK's
  * transport, which expects Node request and response objects that a route
@@ -18,6 +17,12 @@ import { NextResponse } from "next/server";
 import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing, RINGS, ringNumeral } from "@/data/rings";
 import { getSupabase } from "@/lib/supabase";
+import {
+  checkWriteAccess,
+  findJobCode,
+  insertJob,
+  patchJob,
+} from "@/lib/mcp-admin";
 
 export const dynamic = "force-dynamic";
 
@@ -37,7 +42,7 @@ const CORS = {
 // Tools
 // ---------------------------------------------------------------------------
 
-const TOOLS = [
+const READ_TOOLS = [
   {
     name: "list_jobs",
     description:
@@ -77,12 +82,101 @@ const TOOLS = [
     },
   },
   {
+    name: "whoami",
+    description:
+      "Whether this session may post to the board, and which tools it therefore has.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
     name: "list_rings",
     description:
       "The distance bands beyond the Barrier: ring 1 nearest the city, ring 5 furthest out.",
     inputSchema: { type: "object", properties: {} },
   },
 ];
+
+const JOB_PROPERTIES = {
+  title: { type: "string" },
+  job_type: {
+    type: "string",
+    description: "Survey, Gathering, Recovery, Hunt, Escort, Extraction…",
+  },
+  client: { type: "string" },
+  destination: { type: "string" },
+  threat: {
+    type: "string",
+    enum: ["Unknown", "Low", "Moderate", "High", "Extreme"],
+  },
+  reward: { type: "string" },
+  duration: { type: "string", description: "Free text, e.g. '4 days'." },
+  ring: {
+    type: "integer",
+    minimum: 1,
+    maximum: 5,
+    description: "1 nearest the city, 5 furthest beyond the Barrier.",
+  },
+  party_min: { type: "integer", minimum: 1, maximum: 12 },
+  party_max: { type: "integer", minimum: 1, maximum: 12 },
+  summary: { type: "string", description: "Shown when a player opens the brief." },
+  objectives: { type: "array", items: { type: "string" } },
+  notice: { type: "string", description: "Small-caps line along the bottom of the tag." },
+  status: { type: "string", enum: ["open", "claimed", "completed", "expired"] },
+  sort_order: { type: "integer", description: "Lower pins higher on the board." },
+  is_visible: {
+    type: "boolean",
+    description: "false drafts it where players cannot see it.",
+  },
+} as const;
+
+const WRITE_TOOLS = [
+  {
+    name: "create_job",
+    description:
+      "Add a posting to the board. Set is_visible false to draft it unseen.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string", description: "Unique code, e.g. J-08." },
+        ...JOB_PROPERTIES,
+      },
+      required: [
+        "code",
+        "title",
+        "job_type",
+        "client",
+        "destination",
+        "threat",
+        "reward",
+        "duration",
+      ],
+    },
+  },
+  {
+    name: "update_job",
+    description:
+      "Change fields on an existing posting. Only the fields you pass are touched.",
+    inputSchema: {
+      type: "object",
+      properties: { code: { type: "string" }, ...JOB_PROPERTIES },
+      required: ["code"],
+    },
+  },
+  {
+    name: "set_job_visibility",
+    description:
+      "Put a posting on the public board, or take it off without deleting it.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        code: { type: "string" },
+        visible: { type: "boolean" },
+      },
+      required: ["code", "visible"],
+    },
+  },
+];
+
+const WRITE_TOOL_NAMES = new Set(WRITE_TOOLS.map((tool) => tool.name));
 
 function formatJob(job: Job, { full = false } = {}): string {
   const lines = [
@@ -113,6 +207,19 @@ function formatJob(job: Job, { full = false } = {}): string {
   return lines.join("\n");
 }
 
+/** Postgres errors are terse; name the ones a caller can act on. */
+function describeWriteError(error: unknown, code: string): string {
+  const message = error instanceof Error ? error.message : String(error);
+  if (message.includes("jobs_code_key"))
+    return `The code ${code} is already taken — every posting needs a unique one.`;
+  if (message.includes("jobs_party_size_check"))
+    return "Party size must be 1–12, and the minimum cannot exceed the maximum.";
+  if (message.includes("jobs_ring_check")) return "Ring must be 1–5.";
+  if (message.includes("row-level security"))
+    return "The database refused the write — the posting account is not an admin.";
+  return message;
+}
+
 /** PostgREST reads these as filter syntax, so they cannot reach a query. */
 const safeTerm = (value: string) => value.replace(/[*(),.:]/g, " ").trim();
 
@@ -129,9 +236,87 @@ const fail = (body: string): ToolResult => ({
 async function callTool(
   name: string,
   args: Record<string, unknown>,
+  access: ReturnType<typeof checkWriteAccess>,
 ): Promise<ToolResult> {
   const supabase = getSupabase();
   if (!supabase) return fail("The job board is not configured.");
+
+  if (name === "whoami") {
+    return text(
+      access.allowed
+        ? [
+            "This session may post to the board.",
+            "",
+            "Available: list_jobs, get_job, list_rings, create_job, update_job, set_job_visibility.",
+          ].join("\n")
+        : [
+            "Read-only session.",
+            access.reason,
+            "",
+            "Available: list_jobs, get_job, list_rings.",
+          ].join("\n"),
+    );
+  }
+
+  /*
+   * Re-checked here rather than trusting that the tool was listed: a
+   * caller can ask for any name regardless of what tools/list returned.
+   */
+  if (WRITE_TOOL_NAMES.has(name) && !access.allowed)
+    return fail(`Posting is not available for this session. ${access.reason}`);
+
+  if (name === "create_job") {
+    const { code, ...rest } = args as Record<string, unknown> & { code: string };
+    try {
+      await insertJob({ objectives: [], code, ...rest });
+    } catch (error) {
+      return fail(describeWriteError(error, String(code)));
+    }
+    return text(
+      `Posted ${code} — ${String(rest.title ?? "")}.${
+        rest.is_visible === false ? " It is hidden until you show it." : ""
+      }`,
+    );
+  }
+
+  if (name === "update_job" || name === "set_job_visibility") {
+    const code = String(args.code ?? "").trim();
+    if (!code) return fail("Give the code of the posting to change.");
+
+    const patch =
+      name === "set_job_visibility"
+        ? { is_visible: Boolean(args.visible) }
+        : Object.fromEntries(
+            Object.entries(args).filter(
+              ([key, value]) => key !== "code" && value !== undefined,
+            ),
+          );
+
+    if (!Object.keys(patch).length)
+      return fail("Nothing to change — pass at least one field.");
+
+    let rows;
+    try {
+      rows = await patchJob(code, patch);
+    } catch (error) {
+      return fail(describeWriteError(error, code));
+    }
+
+    if (!rows?.length) {
+      const exists = await findJobCode(code).catch(() => null);
+      return fail(
+        exists
+          ? `${exists} exists, but the database refused the change — the posting account is not an admin.`
+          : `No posting with code ${code}.`,
+      );
+    }
+
+    return name === "set_job_visibility"
+      ? text(
+          `${rows[0].code} is now ${args.visible ? "on the board" : "hidden"}.`,
+        )
+      : text(`Updated ${rows[0].code}: ${Object.keys(patch).join(", ")}.`);
+  }
 
   if (name === "list_rings") {
     return text(
@@ -241,14 +426,18 @@ export async function POST(request: Request) {
     case "ping":
       return result(id, {});
 
-    case "tools/list":
-      return result(id, { tools: TOOLS });
+    case "tools/list": {
+      const access = checkWriteAccess(request);
+      return result(id, {
+        tools: access.allowed ? [...READ_TOOLS, ...WRITE_TOOLS] : READ_TOOLS,
+      });
+    }
 
     case "tools/call": {
       const name = String(params?.name ?? "");
       const args = (params?.arguments ?? {}) as Record<string, unknown>;
       try {
-        return result(id, await callTool(name, args));
+        return result(id, await callTool(name, args, checkWriteAccess(request)));
       } catch (error) {
         return result(
           id,
