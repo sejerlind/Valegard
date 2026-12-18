@@ -1,197 +1,267 @@
 # Valegard
 
-Companion site for the **Valegard** D&D campaign — the last city of humanity, and
-the Delvers who leave it. First feature: the **Job Board**.
+Companion site for the **Valegard** D&D campaign — the last city of humanity,
+and the Delvers who leave it.
 
-## Stack
+**Live at [valegard.vercel.app](https://valegard.vercel.app)**
 
-- Next.js 15 (App Router) + TypeScript
-- Tailwind CSS v4
-- Supabase (Postgres) for the job postings
+| Page | What it is |
+| --- | --- |
+| `/` | The campaign intro |
+| `/job-board` | Expedition postings, as pinned cargo tags |
+| `/world` | The setting, and an interactive map of the city |
+| `/religions` | The seven Old World faiths |
+| `/admin` | Where the DM manages postings (sign-in required) |
 
-## Running it
+Built with Next.js 15 (App Router), TypeScript, Tailwind v4, and Supabase for
+the postings.
+
+---
+
+## Running it locally
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open http://localhost:3000 — the board lives at `/job-board`.
+Open http://localhost:3000. Node 20 or newer.
 
-## Supabase
-
-Project: `bacxcmliegiyjkrtuqxo` (eu-west-2).
-
-`.env.local` already holds the connection values:
+Connection values live in `.env.local`, which is gitignored:
 
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://bacxcmliegiyjkrtuqxo.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
 ```
 
-The publishable key is safe in the browser: the `jobs` table has row level
-security on with a read-only public policy, so the site can read postings and
-nobody can write them from the client.
-
-### One-time setup
-
-Open the [SQL editor](https://supabase.com/dashboard/project/bacxcmliegiyjkrtuqxo/sql),
-paste the contents of [`supabase/schema.sql`](supabase/schema.sql), and run it.
-That creates the `jobs` table, the read policy, and the example postings.
-
-The file is safe to re-run: it only adds what is missing, and seeding uses
-`on conflict do nothing`, so postings you have edited are never overwritten.
-Re-run it after pulling changes that add a column.
-
-### Migrations
-
-Changes that add columns to an existing table also ship as a standalone file
-in [`supabase/migrations/`](supabase/migrations), so you can apply just that
-change rather than re-reading the whole schema. They are safe to re-run and
-never overwrite values you have set.
-
-Until that runs, the board renders the same postings from
-`src/data/fallback-jobs.ts` and shows a small notice saying so — so the site
+If Supabase is unreachable or a column is missing, the board falls back to the
+bundled postings in `src/data/fallback-jobs.ts` and says so on the page — it
 never comes up empty.
 
-### Signing in as the DM
+---
 
-The board is editable from the site at `/admin`, so you do not have to use the
-Supabase table editor. Set it up once:
+## Running the board
 
-1. **Create your user.** Supabase dashboard → Authentication → Users → *Add
-   user*. Use your email, pick a password, and tick **Auto Confirm User** so no
-   confirmation email is needed. The password is yours — it is never stored in
-   this repo and I never see it.
-2. **Run the migration.** Paste
-   [`supabase/migrations/2026-12-17_admin_auth.sql`](supabase/migrations/2026-12-17_admin_auth.sql)
-   into the SQL editor and run it.
-3. **Grant yourself admin.** The last few lines of that file are commented out.
-   Uncomment them, change the address to yours, and run them.
-4. Go to `/admin/login` and sign in.
+Everything below is the DM's day-to-day. Go to
+[`/admin`](https://valegard.vercel.app/admin) and sign in; the Supabase table
+editor is no longer needed.
 
-Turn **off** public signups while you are in there (Authentication → Sign In /
-Providers → *Allow new users to sign up*). It is not what protects the board —
-the rules below do — but there is no reason to let strangers register.
+### Posting a job
 
-#### How the protection actually works
+**New posting** opens a form with every field. The important ones:
 
-Signing in is not enough to change anything. Every write is checked by row level
-security against an `admins` table, so an account that is not listed there is
-refused by Postgres itself. The `/admin` route guard is only a convenience that
-saves you looking at a screen you cannot use.
-
-That means the publishable key stays safe in the browser: it grants reading
-visible postings and nothing more.
-
-To add a co-DM, create their user and insert their id into `public.admins`.
-
-### Adding a posting
-
-Use the Supabase **Table editor** → `jobs` → Insert row. Fields:
-
-| Column | Notes |
+| Field | Notes |
 | --- | --- |
-| `code` | Tag number shown large, e.g. `J-07`. Must be unique. |
-| `title` | Posting name under the code. |
+| `code` | Shown large on the tag, e.g. `J-07`. Must be unique |
+| `title` | The name under the code |
 | `job_type` | Survey, Gathering, Recovery, Hunt, Escort, Extraction… |
-| `client` | Who posted it. |
-| `destination` | Where beyond the Barrier. |
-| `threat` | `Unknown` · `Low` · `Moderate` · `High` · `Extreme` (sets the dot colour). |
-| `reward` | Free text — shown in red ink. |
-| `duration` | Free text, e.g. `4 days`. |
-| `party_min` / `party_max` | Recommended party size. Renders as `3–5 Delvers`, or `4 Delvers` when equal. Leave both null to hide the row. |
-| `ring` | How far beyond the Barrier: `1` nearest the city to `5` furthest out. Null hides the row. Ring **names** live in [`src/data/rings.ts`](src/data/rings.ts), not the database. |
-| `summary` | Shown when a player expands **Read brief**. |
-| `objectives` | Postgres `text[]`, one objective per entry. |
-| `notice` | Small caps line across the bottom of the tag. |
-| `status` | `open` · `claimed` · `expired` get a stamp. **`completed` is never rendered** — mark a finished job completed and it leaves the board while the row survives as a record. |
-| `sort_order` | Lower numbers pin higher on the board. |
-| `is_visible` | **The DM switch.** `false` keeps a drafted posting off the board. |
+| `client` | Who posted it |
+| `destination` | Where beyond the Barrier |
+| `ring` | How far out: `1` nearest the city to `5` furthest. Blank hides the row |
+| `threat` | Unknown · Low · Moderate · High · Extreme — sets the dot colour |
+| `party_min` / `party_max` | Renders as `3–5 Delvers`, or `4 Delvers` when equal. Both blank hides the row |
+| `duration` | Free text, e.g. `4 days` |
+| `reward` | Free text, shown in red ink |
+| `summary` | Shown when a player expands **Read brief** |
+| `objectives` | One per line |
+| `notice` | The small-caps line across the bottom of the tag |
+| `sort_order` | Lower numbers pin higher on the board |
 
-The board revalidates once a minute, so edits appear without a redeploy.
+The public board revalidates once a minute, so edits appear within the minute
+without a redeploy.
+
+### Drafting something the party cannot see
+
+Leave **Visible on the public board** unticked. Write as many as you like and
+reveal them when the party is ready.
+
+Hidden postings are filtered by the database rule itself, not just by the
+site's query, so a draft is never sent to the browser at all. No spoilers in
+the network tab.
+
+### Taking a job off the board
+
+Set its status to **completed**. It disappears from the board but the row
+survives as a record. Prefer this to deleting, which cannot be undone.
+
+`open`, `claimed` and `expired` each show a stamp on the tag.
 
 ### Naming the rings
 
-A posting stores only its ring number. The names are lore, so they live in
-[`src/data/rings.ts`](src/data/rings.ts) — fill in the five `name` fields
-there and every tag picks them up. While a name is blank the tag just reads
-`Ring II`, so nothing breaks before you have named them.
+A posting stores only its ring *number*. The names are lore, so they live in
+[`src/data/rings.json`](src/data/rings.json) — fill in the five `name` fields
+and the site, both MCP servers and the admin dropdown all pick them up.
 
-### Drafting postings the party cannot see
+Until then a tag just reads `Ring II`, so nothing breaks while they are blank.
 
-Write as many postings as you like and leave `is_visible` unchecked. Flip it to
-true when the party is ready for that job.
+---
 
-Hidden rows are filtered in the row level security policy itself, not just in
-the site's query — so a drafted posting is never sent to the browser at all,
-even though the publishable key is public. No spoilers in the network tab.
+## Asking an assistant about the board
 
-`J-07` ships hidden as a working example.
+### Remote — nothing to install
+
+Add this as a custom connector in Claude:
+
+```
+https://valegard.vercel.app/api/mcp
+```
+
+No sign-in, no install, works in the web app and on a phone. Hand it to anyone
+who wants to ask about postings. It offers `list_jobs`, `get_job` and
+`list_rings`, and sees exactly what the public board shows.
+
+Read-only on purpose: anyone with the URL can reach it, so it has no power the
+public site does not already give away.
+
+### Local — can also post
+
+[`mcp/`](mcp) is a server that runs on your own machine. Signed in as an admin
+it can create and edit postings too. Setup in [`mcp/README.md`](mcp/README.md).
+
+---
+
+## Supabase
+
+Project `bacxcmliegiyjkrtuqxo` (eu-west-2).
+
+### First-time setup
+
+Run [`supabase/schema.sql`](supabase/schema.sql) in the
+[SQL editor](https://supabase.com/dashboard/project/bacxcmliegiyjkrtuqxo/sql).
+It creates the `jobs` table, its policies and some example postings.
+
+Safe to re-run: it only adds what is missing, and seeding uses
+`on conflict do nothing`, so postings you have edited are never overwritten.
+
+### Migrations
+
+Later column additions also ship individually in
+[`supabase/migrations/`](supabase/migrations), so you can apply one change
+rather than re-reading the whole schema. All are re-runnable and never
+overwrite values you have set.
+
+Run them in date order after pulling changes that need them.
+
+### Letting someone sign in
+
+1. **Create the user.** Authentication → Users → *Add user*. Tick **Auto
+   Confirm User**, or sign-in fails with `Email not confirmed`.
+2. **Run** [`2026-12-17_admin_auth.sql`](supabase/migrations/2026-12-17_admin_auth.sql)
+   once, for the table and policies.
+3. **Grant admin.** The commented lines at the bottom of that file do it —
+   uncomment, change the address, run.
+
+Each person needs their own grant; an account alone grants nothing. Revoke by
+deleting their row from `public.admins`.
+
+Turn **off** public signups while you are there (Authentication → Sign In /
+Providers). It is not what protects the board, but there is no reason to let
+strangers register.
+
+### How the protection actually works
+
+Signing in is not enough to change anything. Every write is checked by row
+level security against the `admins` table, so an account not listed there is
+refused by Postgres itself. The `/admin` route guard only saves you looking at
+a screen you could not use.
+
+That is why the publishable key is safe in the browser: it grants reading
+visible postings and nothing more. Verified — posting with it alone returns
+
+```
+401  new row violates row-level security policy for table "jobs"
+```
+
+---
+
+## Deployment
+
+Vercel, connected to this repository; pushing to `main` deploys.
+
+Both environment variables must be set in Vercel (Settings → Environment
+Variables), and **the build succeeds without them**, which makes it easy to
+miss — the board quietly serves fallback postings and `/admin` fails only when
+visited. After adding them, redeploy.
+
+---
 
 ## Layout
 
 ```
-src/app/page.tsx            Campaign intro
-src/app/job-board/page.tsx  Job board (server-rendered, fetches Supabase)
-src/app/religions/page.tsx  Religions of the Old World (static lore)
-src/components/JobBoard.tsx Filters + search
-src/components/JobTag.tsx   The pinned cargo-tag posting
-src/lib/jobs.ts             Types + data loading with fallback
-src/lib/supabase.ts         Public read-only Supabase client
-src/lib/supabase/           Session-aware clients for the admin screens
-src/middleware.ts           Refreshes the session, guards /admin
-src/app/admin/              Sign-in page and the posting editor
-src/components/admin/       Admin forms and list
-src/data/fallback-jobs.ts   Seed postings used when the table is unavailable
-src/data/religions.ts       Religion lore — edit here, no database involved
-supabase/schema.sql         Table, RLS policy, seed data
-supabase/migrations/        Column additions, safe to re-run
-src/app/api/mcp/            Remote MCP endpoint, read-only
-mcp/                        Local MCP server, can post when signed in
+src/app/
+  page.tsx              Campaign intro
+  job-board/            The board (server-rendered, revalidates each minute)
+  world/                Setting, districts, interactive map
+  religions/            The seven faiths
+  admin/                Sign-in and the posting editor
+  api/mcp/              Remote MCP endpoint, read-only
+src/components/
+  JobTag.tsx            A single pinned cargo tag
+  JobBoard.tsx          Filters and search
+  CityMap.tsx           Map hotspots, tooltips, expand view
+  admin/                Admin forms and list
+src/lib/
+  jobs.ts               Job types, loading, fallback
+  supabase.ts           Public read-only client
+  supabase/             Session-aware clients for the admin screens
+src/data/               Lore and seed data, edited by hand
+src/fonts/              Self-hosted Cinzel and EB Garamond
+src/middleware.ts       Refreshes the session, guards /admin
+supabase/               Schema and migrations
+mcp/                    Local MCP server, can post when signed in
 ```
 
-## Asking an assistant about the board
+Content in `src/data/` is edited directly rather than stored in the database:
+religions, the world text and map labels, and ring names. Only job postings
+live in Supabase, because they change between sessions.
 
-Two ways, depending on whether you need to write.
+---
 
-**Remote, nothing to install.** Add `https://<your-vercel-domain>/api/mcp` as a
-custom connector. Read-only, works in the web app and on a phone, and sees only
-what the public board shows. Hand this to anyone who just wants to ask about
-postings.
+## Notes
 
-**Local, can post.** [`mcp/`](mcp) holds a server that runs on your own machine.
-Signed in as an admin it can create and edit postings. Setup in
-[`mcp/README.md`](mcp/README.md).
+**Fonts are self-hosted** in `src/fonts/`, not loaded through
+`next/font/google`. That loader fetches from Google during the build, and the
+fetch failing is what broke the first Vercel deploy. Local files make the build
+reproducible, and visitors' browsers never call Google. Details in
+[`src/fonts/README.md`](src/fonts/README.md).
+
+**The map image is versioned by filename** (`valegard-map-v2.webp`). Next's
+image optimiser caches by URL, so replacing the artwork in place serves the old
+map. Bump the name when the map changes.
+
+---
 
 ## Troubleshooting
 
 ### `EPERM: operation not permitted, open '...\.next\trace'`
 
-Two causes, in order of likelihood:
-
-**1. Two dev servers at once.** Both Next processes write the same `.next/trace`
-and the second one crashes. The giveaway is the line just above the error:
+**Two dev servers at once** is the usual cause — both write the same
+`.next/trace`, and the second crashes. The giveaway is the line just above:
 
 ```
 ⚠ Port 3000 is in use by process 28720, using available port 3001 instead.
 ```
 
-Stop the other server before starting a new one:
+Stop the other one:
 
 ```powershell
 Get-NetTCPConnection -LocalPort 3000 -State Listen | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**2. OneDrive locking build output.** The project lives in a synced folder, and
-OneDrive occasionally holds `.next/trace` open mid-write — most often during
-heavy sync, right after `npm install`. Clear the stale build directory and retry:
+**OneDrive locking build output** is the other. The project sits in a synced
+folder and OneDrive occasionally holds `.next/trace` open mid-write, most often
+during heavy sync right after `npm install`. Clear it and retry:
 
 ```powershell
 cmd /c rd /s /q .next
 ```
 
-Next.js writes that trace file unconditionally — there is no config flag to turn
-it off, and relocating `.next` outside the project via a junction breaks Node's
-module resolution. The durable fix is to keep the project outside OneDrive
-(e.g. `C:\dev\Valegard`).
+Next writes that file unconditionally — there is no flag to disable it, and
+moving `.next` outside the project with a junction breaks Node's module
+resolution. The durable fix is keeping the project outside OneDrive.
+
+### The board shows "bundled example postings"
+
+Supabase was unreachable or a column is missing — the notice names the reason.
+Usually a migration has not been run yet, or the Vercel environment variables
+are not set.
