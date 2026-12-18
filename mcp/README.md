@@ -1,12 +1,39 @@
-# Valegard MCP server
+# Valegard MCP servers
 
-Lets an AI assistant read the job board, and — when you sign it in as a DM —
-post and edit jobs through conversation.
+There are two, for different situations.
 
-Anyone can run it to **ask questions**. **Posting and editing** appear only when
-the configured account signs in and is in the `admins` table.
+| | Remote (`/api/mcp`) | Local (this folder) |
+| --- | --- | --- |
+| Setup | A URL. Nothing to install | Clone, `npm install`, edit a config file |
+| Needs Node | No | Yes |
+| Can read the board | Yes | Yes |
+| Can post and edit | No | Yes, signed in as an admin |
+| Works in the claude.ai web app | Yes | No |
 
-## Install
+**Give the remote one to anybody who just needs to ask questions.** Use the
+local one when you want to post.
+
+## Remote: add by URL
+
+Once the site is deployed, add this as a custom connector in your Claude
+client:
+
+```
+https://<your-vercel-domain>/api/mcp
+```
+
+No sign-in, no install, works on a phone. It offers `list_jobs`, `get_job` and
+`list_rings`, and sees exactly what the public board shows — hidden drafts and
+completed postings are not reachable through it.
+
+It is read-only on purpose: anyone with the URL can reach it, so it is given no
+power the public website does not already give away.
+
+## Local: a server that can post
+
+Runs on your own machine. Reading works for anyone; **posting and editing
+appear only** when the configured account signs in and is in the `admins`
+table.
 
 ```bash
 cd mcp
