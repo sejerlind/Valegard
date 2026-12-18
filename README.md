@@ -135,12 +135,22 @@ Safe to re-run: it only adds what is missing, and seeding uses
 
 ### Migrations
 
-Later column additions also ship individually in
-[`supabase/migrations/`](supabase/migrations), so you can apply one change
-rather than re-reading the whole schema. All are re-runnable and never
-overwrite values you have set.
+Later changes ship individually in
+[`supabase/migrations/`](supabase/migrations) so you can apply one rather than
+re-reading the whole schema. All are re-runnable and never overwrite values you
+have set. Run them in date order.
 
-Run them in date order after pulling changes that need them.
+| File | What it does |
+| --- | --- |
+| `2026-10-17_party_size.sql` | Recommended party size on a posting |
+| `2026-10-25_ring.sql` | How far beyond the Barrier a posting goes |
+| `2026-12-17_admin_auth.sql` | The `admins` table, and who may write |
+| `2026-12-18_oauth.sql` | OAuth, so the MCP connector can sign people in |
+| `2026-12-18_private_board.sql` | Closes the board: reading needs an account |
+| `2026-12-18_party_signups.sql` | A party signs up together |
+
+`private_board` wants the matching code deployed first. Between running it and
+that deploy, the board would fall back to the bundled example postings.
 
 ### Signing up for a job
 
@@ -233,9 +243,11 @@ src/components/
   CityMap.tsx           Map hotspots, tooltips, expand view
   admin/                Admin forms and list
 src/lib/
-  jobs.ts               Job types, loading, fallback
-  supabase.ts           Public read-only client
-  supabase/             Session-aware clients for the admin screens
+  jobs.ts               Job types and formatters, safe on the client
+  jobs-server.ts        Loading the board, server only
+  oauth.ts              OAuth server helpers
+  mcp-admin.ts          Who may read and post over MCP
+  supabase/             Session-aware clients, server and browser
 src/data/               Lore and seed data, edited by hand
 src/fonts/              Self-hosted Cinzel and EB Garamond
 src/middleware.ts       Refreshes the session, guards /admin

@@ -22,12 +22,15 @@ Add this as a custom connector in your Claude client:
 https://valegard.vercel.app/api/mcp
 ```
 
-Nothing to install, works in the web app and on a phone. Without signing in it
-offers `list_jobs`, `get_job`, `list_rings` and `whoami`, and sees exactly what
-the public board shows — hidden drafts and completed postings are not
-reachable. That is all a player needs.
+Nothing to install, works in the web app and on a phone. **Everyone signs in**:
+the board is private, so without an account the endpoint answers 401 and serves
+nothing.
 
-### Signing in, so you can post
+A player's account gets `list_jobs`, `get_job`, `list_rings` and `whoami`, and
+sees what the board shows them — hidden drafts and completed postings stay out
+of reach. An admin also gets the posting tools.
+
+### Setting it up
 
 Choose these when adding the connector:
 
@@ -35,24 +38,12 @@ Choose these when adding the connector:
 | --- | --- |
 | Login method | **OAuth** |
 | OAuth client | **Automatic registration (DCR)** |
-| Other options | Turn on **Log in on demand** |
 
-Then the first time a posting tool is used, Claude sends you to a Valegard
-page, you sign in with your usual admin account, and click **Sign in and
-allow**. `create_job`, `update_job` and `set_job_visibility` appear.
+Claude sends you to a Valegard page, you sign in with your account, and click
+**Sign in and allow**.
 
 Call `whoami` at any point: it says whether the session may post, and why not
 when it cannot.
-
-#### "This server did not ask for login"
-
-Expected. Claude probes the endpoint, gets a normal response without
-credentials, and concludes no account is needed — which is true for reading.
-**Log in on demand** is the setting that covers it: Claude then runs the sign-in
-when a tool actually needs an account. Add the connector anyway.
-
-The alternative would be refusing every unauthenticated request, which would
-also take anonymous reading away from players. The warning is the better trade.
 
 #### What a grant can do
 
@@ -154,8 +145,8 @@ Use the account you created in Supabase Auth and granted admin. The config
 file lives on your own machine, outside this repository — **do not commit your
 password**.
 
-If the credentials are missing or wrong, the server says so and carries on
-read-only rather than failing to start.
+If the credentials are missing or wrong, the server says so and starts anyway,
+but the board is private so nothing will come back until they are right.
 
 ## Tools
 
@@ -168,7 +159,7 @@ Always available:
 | `get_job` | One posting in full, brief and objectives included |
 | `list_rings` | The five distance bands and their names |
 
-Only when signed in as an admin:
+Only for an admin:
 
 | Tool | What it does |
 | --- | --- |
@@ -183,16 +174,16 @@ while keeping the record.
 
 ## How the permission actually works
 
-Hiding the posting tools is a courtesy, not the protection. Every write is
-checked by row level security in Postgres against the `admins` table, so an
-account that is not an admin is refused whatever it asks for. Verified: posting
-with the publishable key alone returns
+Hiding tools is a courtesy, not the protection. Postgres decides, through two
+separate rules:
 
-```
-401  new row violates row-level security policy for table "jobs"
-```
+- **Reading** needs any signed-in account. The publishable key alone returns no
+  rows at all, so the board is unreadable from the internet even though the key
+  is public.
+- **Writing** needs a row in `admins`. Anyone else is refused:
+  `new row violates row-level security policy for table "jobs"`.
 
-and hidden postings come back empty for an anonymous reader.
+Both verified against the live project.
 
 ## Notes
 
