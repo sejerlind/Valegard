@@ -16,7 +16,7 @@ export function SignOutButton() {
       onClick={async () => {
         setBusy(true);
         await createClient().auth.signOut();
-        router.replace("/admin/login");
+        router.replace("/login");
         router.refresh();
       }}
     >

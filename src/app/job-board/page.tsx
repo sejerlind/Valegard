@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { JobBoard } from "@/components/JobBoard";
-import { getJobs } from "@/lib/jobs";
+import { getJobs } from "@/lib/jobs-server";
 
 export const metadata: Metadata = {
   title: "Job Board",

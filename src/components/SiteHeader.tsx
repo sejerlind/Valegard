@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { SignOutButton } from "@/components/admin/SignOutButton";
+import { getUser, isAdmin } from "@/lib/supabase/server";
 
 const NAV = [
   { href: "/", label: "Valegard" },
@@ -7,7 +9,15 @@ const NAV = [
   { href: "/religions", label: "Religions" },
 ];
 
-export function SiteHeader() {
+export async function SiteHeader() {
+  /*
+   * Every page is behind a sign-in now, so the header is where a reader
+   * sees which account they are on and how to leave it. Signed out, it
+   * stays a plain nav: the only page they can reach is /login.
+   */
+  const user = await getUser();
+  const admin = user ? await isAdmin() : false;
+
   return (
     <header
       className="border-b border-[rgba(196,171,126,0.15)]"
@@ -18,17 +28,39 @@ export function SiteHeader() {
           Valegard
         </Link>
 
-        <nav className="flex gap-6" suppressHydrationWarning>
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="display-caps text-[0.62rem] text-[#9a8a6a] transition-colors hover:text-[#e2cb9c]"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex flex-wrap items-center gap-6">
+          <nav className="flex gap-6" suppressHydrationWarning>
+            {NAV.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="display-caps text-[0.62rem] text-[#9a8a6a] transition-colors hover:text-[#e2cb9c]"
+              >
+                {item.label}
+              </Link>
+            ))}
+            {admin && (
+              <Link
+                href="/admin"
+                className="display-caps text-[0.62rem] text-[#c9a861] transition-colors hover:text-[#e9d4a6]"
+              >
+                Workshop
+              </Link>
+            )}
+          </nav>
+
+          {user && (
+            <div className="flex items-center gap-3 border-l border-[rgba(196,171,126,0.2)] pl-6">
+              <span
+                className="font-serif text-sm text-[#7d6a4d]"
+                title={user.email ?? undefined}
+              >
+                {user.email}
+              </span>
+              <SignOutButton />
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
