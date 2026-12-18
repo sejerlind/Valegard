@@ -4,63 +4,104 @@ There are two, for different situations.
 
 | | Remote (`/api/mcp`) | Local (this folder) |
 | --- | --- | --- |
-| Setup | A URL. Nothing to install | Clone, `npm install`, edit a config file |
+| Setup | A URL, then sign in | Clone, `npm install`, edit a config file |
 | Needs Node | No | Yes |
 | Can read the board | Yes | Yes |
-| Can post and edit | Yes, with a token | Yes, signed in as an admin |
+| Can post and edit | Yes, after signing in | Yes, signed in as an admin |
 | Works in the claude.ai web app | Yes | No |
 
-**Give the remote one to anybody who just needs to ask questions.** Use the
-local one when you want to post.
+**The remote one is the one to use.** Hand the bare URL to anyone who just
+wants to ask about postings; sign in and it posts too. The local server is
+there for working offline or against a dev database.
 
 ## Remote: add by URL
 
-Once the site is deployed, add this as a custom connector in your Claude
-client:
+Add this as a custom connector in your Claude client:
 
 ```
-https://<your-vercel-domain>/api/mcp
+https://valegard.vercel.app/api/mcp
 ```
 
-No sign-in, no install, works on a phone. Without a token it offers
-`list_jobs`, `get_job`, `list_rings` and `whoami`, and sees exactly what the
-public board shows — hidden drafts and completed postings are not reachable.
+Nothing to install, works in the web app and on a phone. Without signing in it
+offers `list_jobs`, `get_job`, `list_rings` and `whoami`, and sees exactly what
+the public board shows — hidden drafts and completed postings are not
+reachable. That is all a player needs.
 
-### Letting the remote one post
+### Signing in, so you can post
 
-Nothing to configure on the server. Send your own Valegard sign-in as a
-request header on the connector:
+Choose these when adding the connector:
+
+| Setting | Value |
+| --- | --- |
+| Login method | **OAuth** |
+| OAuth client | **Automatic registration (DCR)** |
+| Other options | Turn on **Log in on demand** |
+
+Then the first time a posting tool is used, Claude sends you to a Valegard
+page, you sign in with your usual admin account, and click **Sign in and
+allow**. `create_job`, `update_job` and `set_job_visibility` appear.
+
+Call `whoami` at any point: it says whether the session may post, and why not
+when it cannot.
+
+#### "This server did not ask for login"
+
+Expected. Claude probes the endpoint, gets a normal response without
+credentials, and concludes no account is needed — which is true for reading.
+**Log in on demand** is the setting that covers it: Claude then runs the sign-in
+when a tool actually needs an account. Add the connector anyway.
+
+The alternative would be refusing every unauthenticated request, which would
+also take anonymous reading away from players. The warning is the better trade.
+
+#### What a grant can do
+
+The write is made with a token minted for **you**, so row level security
+applies your permissions, exactly as on the website. Each DM posts as
+themselves, and removing someone from `admins` revokes them here at once.
+
+Revoke a connector by changing your password, which invalidates the stored
+refresh token.
+
+Deleting a posting is not exposed here. Do that on the site, where it asks you
+to confirm.
+
+### Fallback: a header instead of OAuth
+
+Where OAuth is unavailable, the endpoint also accepts your sign-in directly:
 
 ```
 Authorization: Basic <base64 of email:password>
 ```
 
-Build the value with:
-
 ```bash
 node -e "console.log('Basic ' + Buffer.from('you@example.com:your-password').toString('base64'))"
 ```
 
-`create_job`, `update_job` and `set_job_visibility` then appear. Call `whoami`
-to check — it names the account and says why posting is unavailable when it is.
+Prefer OAuth. This puts your password in a client config, and because it is the
+account's master credential, use a separate account added to `admins` rather
+than your own.
 
-The endpoint signs in as you and makes the write with your token, so row level
-security applies **your** permissions: each DM posts as themselves, and
-removing someone from `admins` revokes them here too, immediately. Nothing is
-stored on the server — no shared secret, no service account, no environment
-variables.
+### How it is built
 
-A connector config is static, so whatever it sends has to be long-lived.
-Access tokens expire within the hour and refresh tokens rotate on use, which
-leaves the sign-in itself. Because that is the account's master credential,
-**make a separate account for the connector** rather than using your own — add
-it to `admins` like any other, and a leaked header then costs you only that
-account.
+`/api/mcp` is an OAuth 2.1 resource server, and the site is the authorization
+server beside it: discovery at `/.well-known/oauth-protected-resource` and
+`/.well-known/oauth-authorization-server`, registration at `/oauth/register`,
+consent at `/oauth/authorize`, tokens at `/oauth/token`. PKCE with S256 is
+required.
 
-Deleting is not exposed here either.
+It fronts Supabase rather than replacing it. A grant keeps the person's
+Supabase refresh token so a short-lived token can be minted for them later,
+which is what keeps row level security in charge.
 
-Request-header auth on claude.ai is a beta limited to some organisations.
-Claude Code can always send the header.
+Three tables hold clients, codes and tokens. All have RLS on and **no
+policies**, so nothing reaches them with the publishable key; the only way in
+is a set of security definer functions that each do one narrow job. A code is
+tied to `auth.uid()`, so one cannot be minted for another account. Our own
+tokens are stored only as SHA-256 hashes. No service role key is used
+anywhere.
+
+Set up by running [`supabase/migrations/2026-12-18_oauth.sql`](../supabase/migrations/2026-12-18_oauth.sql).
 
 ## Local: a server that can post
 

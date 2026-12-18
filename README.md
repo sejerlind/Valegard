@@ -98,29 +98,27 @@ Until then a tag just reads `Ring II`, so nothing breaks while they are blank.
 
 ## Asking an assistant about the board
 
-### Remote — nothing to install
-
-Add this as a custom connector in Claude:
+Add this as a custom connector in Claude — web, desktop or phone:
 
 ```
 https://valegard.vercel.app/api/mcp
 ```
 
-No sign-in, no install, works in the web app and on a phone. Hand it to anyone
-who wants to ask about postings. It offers `list_jobs`, `get_job` and
-`list_rings`, and sees exactly what the public board shows.
+**To just ask questions**, that URL is all anyone needs. No install, no
+account. It sees exactly what the public board shows.
 
-Read-only by default, so it has no power the public site does not already give
-away. Send your Valegard sign-in as an `Authorization: Basic` header and the
-posting tools appear, acting as you — see [`mcp/README.md`](mcp/README.md).
-Nothing needs configuring on the server.
+**To post and edit**, pick **OAuth** with **automatic registration (DCR)** and
+turn on **log in on demand**. The first time a posting tool is used you are
+sent to a Valegard page, you sign in with your admin account, and the posting
+tools appear. Writes are made as you, so the same row level security that
+guards the website guards this.
 
-### Local — can also post
+Claude warns that the server "did not ask for login" — expected, because
+reading genuinely needs no account. Add it anyway; see
+[`mcp/README.md`](mcp/README.md) for that and the rest of the detail.
 
-[`mcp/`](mcp) is a server that runs on your own machine. Signed in as an admin
-it can create and edit postings too. Setup in [`mcp/README.md`](mcp/README.md).
-
----
+There is also a local server in [`mcp/`](mcp) that runs on your own machine,
+useful offline or against a dev database.
 
 ## Supabase
 
@@ -155,6 +153,9 @@ Run them in date order after pulling changes that need them.
 
 Each person needs their own grant; an account alone grants nothing. Revoke by
 deleting their row from `public.admins`.
+
+For the MCP connector to accept sign-ins, also run
+[`2026-12-18_oauth.sql`](supabase/migrations/2026-12-18_oauth.sql).
 
 Turn **off** public signups while you are there (Authentication → Sign In /
 Providers). It is not what protects the board, but there is no reason to let
@@ -196,7 +197,9 @@ src/app/
   world/                Setting, districts, interactive map
   religions/            The seven faiths
   admin/                Sign-in and the posting editor
-  api/mcp/              Remote MCP endpoint, read-only
+  api/mcp/              Remote MCP endpoint
+  oauth/                OAuth server: register, authorize, token
+  .well-known/          OAuth discovery documents
 src/components/
   JobTag.tsx            A single pinned cargo tag
   JobBoard.tsx          Filters and search
