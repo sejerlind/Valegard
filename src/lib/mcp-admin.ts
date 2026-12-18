@@ -1,101 +1,162 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 
 /*
  * Write access for the remote MCP endpoint.
  *
- * A caller proves itself with a shared token in the Authorization header.
- * The token only decides whether the posting tools are offered — it grants
- * nothing by itself. The actual write is made as a real Supabase account,
- * so row level security still decides what may change, exactly as it does
- * for the website and the local MCP server. A token leak cannot do more
- * than that account is an admin for, and revoking it is one env var.
+ * A caller posts by sending their own Supabase sign-in as HTTP Basic auth.
+ * The endpoint signs in as that person and makes the write with their
+ * token, so row level security applies their permissions and nothing is
+ * stored on the server: no shared secret, no service account, no
+ * environment variables beyond the ones the site already needs.
+ *
+ * Removing someone's row from public.admins therefore revokes their
+ * posting rights everywhere at once, this endpoint included.
+ *
+ * A connector config is static, so whatever it sends must be long-lived.
+ * Access tokens expire within the hour and refresh tokens rotate on use,
+ * which leaves the sign-in itself. Because that is the account's master
+ * credential, a separate account used only for the connector is the tidy
+ * way to limit what a leaked header would cost.
  */
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-/** Compares without leaking length or position through timing. */
-function sameSecret(a: string, b: string): boolean {
-  const ha = createHash("sha256").update(a).digest();
-  const hb = createHash("sha256").update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
+export type Access =
+  | { canPost: false; email: string | null; reason: string }
+  | { canPost: true; email: string; token: string };
 
-export type WriteAccess =
-  | { allowed: true }
-  | { allowed: false; reason: string };
-
-/**
- * Whether this request may post. Absent or wrong tokens are simply
- * read-only; nothing is treated as an error, since most callers are
- * players who never configured one.
- */
-export function checkWriteAccess(request: Request): WriteAccess {
-  const expected = process.env.VALEGARD_MCP_TOKEN;
-  if (!expected)
-    return {
-      allowed: false,
-      reason: "Posting is not enabled on this deployment (no VALEGARD_MCP_TOKEN set).",
-    };
-
-  const header = request.headers.get("authorization") ?? "";
-  const provided = header.replace(/^Bearer\s+/i, "").trim();
-  if (!provided)
-    return {
-      allowed: false,
-      reason:
-        "No token supplied, so this is a read-only session. Add an Authorization header to post.",
-    };
-
-  if (!sameSecret(provided, expected))
-    return { allowed: false, reason: "That token is not valid." };
-
-  if (!process.env.VALEGARD_MCP_EMAIL || !process.env.VALEGARD_MCP_PASSWORD)
-    return {
-      allowed: false,
-      reason:
-        "The token is valid, but no posting account is configured (VALEGARD_MCP_EMAIL / VALEGARD_MCP_PASSWORD).",
-    };
-
-  return { allowed: true };
-}
+type CachedSession = {
+  token: string;
+  email: string;
+  admin: boolean;
+  expiresAt: number;
+};
 
 /*
- * Access tokens last about an hour. Caching one in module scope means a
- * warm lambda reuses it instead of signing in on every call; a cold start
- * simply signs in again.
+ * Keyed by a hash of the credentials, never the credentials themselves, so
+ * a warm lambda reuses a session instead of signing in on every call.
  */
-let cached: { token: string; expiresAt: number } | null = null;
+const sessions = new Map<string, CachedSession>();
 
-async function accessToken(): Promise<string> {
-  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.token;
+function credentialsFrom(request: Request): { email: string; password: string } | null {
+  const header = request.headers.get("authorization") ?? "";
+  const encoded = header.match(/^Basic\s+(.+)$/i)?.[1];
+  if (!encoded) return null;
 
+  let decoded: string;
+  try {
+    decoded = Buffer.from(encoded, "base64").toString("utf8");
+  } catch {
+    return null;
+  }
+
+  const separator = decoded.indexOf(":");
+  if (separator === -1) return null;
+
+  const email = decoded.slice(0, separator).trim();
+  const password = decoded.slice(separator + 1);
+  if (!email || !password) return null;
+  return { email, password };
+}
+
+async function signIn(
+  email: string,
+  password: string,
+): Promise<{ token: string; email: string }> {
   const response = await fetch(`${URL_BASE}/auth/v1/token?grant_type=password`, {
     method: "POST",
     headers: { apikey: ANON_KEY!, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      email: process.env.VALEGARD_MCP_EMAIL,
-      password: process.env.VALEGARD_MCP_PASSWORD,
-    }),
+    body: JSON.stringify({ email, password }),
   });
 
   const data = await response.json().catch(() => null);
-  if (!response.ok) {
-    cached = null;
+  if (!response.ok)
     throw new Error(
-      data?.msg ?? data?.error_description ?? "Could not sign in to post.",
+      data?.msg ?? data?.error_description ?? "Could not sign in.",
     );
-  }
 
-  cached = {
-    token: data.access_token,
-    expiresAt: Date.now() + (data.expires_in ?? 3600) * 1000,
-  };
-  return cached.token;
+  return { token: data.access_token, email: data.user?.email ?? email };
 }
 
-async function authed(path: string, init: RequestInit) {
-  const token = await accessToken();
+/** Asks the database, through the same helper the website uses. */
+async function isAdmin(token: string): Promise<boolean> {
+  const response = await fetch(`${URL_BASE}/rest/v1/rpc/is_admin`, {
+    method: "POST",
+    headers: {
+      apikey: ANON_KEY!,
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: "{}",
+  });
+  if (!response.ok) return false;
+  return (await response.json().catch(() => false)) === true;
+}
+
+/**
+ * Who this request is, and whether they may post. A missing or rejected
+ * sign-in is not an error: most callers are players who never configured
+ * one, and they simply get the read-only tools.
+ */
+export async function resolveAccess(request: Request): Promise<Access> {
+  const credentials = credentialsFrom(request);
+  if (!credentials)
+    return {
+      canPost: false,
+      email: null,
+      reason:
+        "No sign-in supplied, so this is a read-only session. Send your Valegard login as an Authorization: Basic header to post.",
+    };
+
+  const key = createHash("sha256")
+    .update(`${credentials.email}:${credentials.password}`)
+    .digest("hex");
+
+  const cached = sessions.get(key);
+  if (cached && cached.expiresAt > Date.now() + 60_000) {
+    return cached.admin
+      ? { canPost: true, email: cached.email, token: cached.token }
+      : {
+          canPost: false,
+          email: cached.email,
+          reason: `Signed in as ${cached.email}, but that account is not in the admins table, so it cannot change postings.`,
+        };
+  }
+
+  let session: { token: string; email: string };
+  try {
+    session = await signIn(credentials.email, credentials.password);
+  } catch (error) {
+    sessions.delete(key);
+    return {
+      canPost: false,
+      email: credentials.email,
+      reason: error instanceof Error ? error.message : "Could not sign in.",
+    };
+  }
+
+  const admin = await isAdmin(session.token);
+  sessions.set(key, {
+    ...session,
+    admin,
+    expiresAt: Date.now() + 55 * 60_000,
+  });
+
+  return admin
+    ? { canPost: true, email: session.email, token: session.token }
+    : {
+        canPost: false,
+        email: session.email,
+        reason: `Signed in as ${session.email}, but that account is not in the admins table, so it cannot change postings.`,
+      };
+}
+
+// ---------------------------------------------------------------------------
+// Writes, made as the signed-in person
+// ---------------------------------------------------------------------------
+
+async function authed(token: string, path: string, init: RequestInit) {
   const response = await fetch(`${URL_BASE}/rest/v1/${path}`, {
     ...init,
     headers: {
@@ -114,20 +175,28 @@ async function authed(path: string, init: RequestInit) {
   return data;
 }
 
-export async function insertJob(row: Record<string, unknown>) {
-  return authed("jobs", { method: "POST", body: JSON.stringify(row) });
+export async function insertJob(token: string, row: Record<string, unknown>) {
+  return authed(token, "jobs", { method: "POST", body: JSON.stringify(row) });
 }
 
-export async function patchJob(code: string, patch: Record<string, unknown>) {
-  return authed(`jobs?code=ilike.${encodeURIComponent(code)}`, {
+export async function patchJob(
+  token: string,
+  code: string,
+  patch: Record<string, unknown>,
+) {
+  return authed(token, `jobs?code=ilike.${encodeURIComponent(code)}`, {
     method: "PATCH",
     body: JSON.stringify(patch),
   });
 }
 
-/** Reads as the posting account, so hidden drafts are visible too. */
-export async function findJobCode(code: string): Promise<string | null> {
+/** Reads as the signed-in person, so their hidden drafts are visible too. */
+export async function findJobCode(
+  token: string,
+  code: string,
+): Promise<string | null> {
   const rows = await authed(
+    token,
     `jobs?select=code&code=ilike.${encodeURIComponent(code)}&limit=1`,
     { method: "GET" },
   );

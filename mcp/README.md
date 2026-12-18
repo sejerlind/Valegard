@@ -28,33 +28,39 @@ public board shows — hidden drafts and completed postings are not reachable.
 
 ### Letting the remote one post
 
-Set three environment variables in Vercel, then add the token to the connector
-as an `Authorization` header:
-
-| Variable | What it is |
-| --- | --- |
-| `VALEGARD_MCP_TOKEN` | A long random string you invent. Generate one with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"` |
-| `VALEGARD_MCP_EMAIL` | A Supabase account that is in `admins`. A dedicated one is tidier than your own |
-| `VALEGARD_MCP_PASSWORD` | That account's password |
-
-Redeploy, then in the connector set a request header:
+Nothing to configure on the server. Send your own Valegard sign-in as a
+request header on the connector:
 
 ```
-Authorization: Bearer <your token>
+Authorization: Basic <base64 of email:password>
+```
+
+Build the value with:
+
+```bash
+node -e "console.log('Basic ' + Buffer.from('you@example.com:your-password').toString('base64'))"
 ```
 
 `create_job`, `update_job` and `set_job_visibility` then appear. Call `whoami`
-to check: it says whether the session may post, and why not if it cannot.
+to check — it names the account and says why posting is unavailable when it is.
 
-The token only decides whether the posting tools are offered. The write itself
-is made as that Supabase account, so row level security still decides what may
-change — a leaked token can do no more than that account is an admin for, and
-revoking it is one environment variable.
+The endpoint signs in as you and makes the write with your token, so row level
+security applies **your** permissions: each DM posts as themselves, and
+removing someone from `admins` revokes them here too, immediately. Nothing is
+stored on the server — no shared secret, no service account, no environment
+variables.
+
+A connector config is static, so whatever it sends has to be long-lived.
+Access tokens expire within the hour and refresh tokens rotate on use, which
+leaves the sign-in itself. Because that is the account's master credential,
+**make a separate account for the connector** rather than using your own — add
+it to `admins` like any other, and a leaked header then costs you only that
+account.
 
 Deleting is not exposed here either.
 
-Note that request-header auth on claude.ai is a beta limited to some
-organisations. Claude Code can always send the header.
+Request-header auth on claude.ai is a beta limited to some organisations.
+Claude Code can always send the header.
 
 ## Local: a server that can post
 

@@ -110,11 +110,10 @@ No sign-in, no install, works in the web app and on a phone. Hand it to anyone
 who wants to ask about postings. It offers `list_jobs`, `get_job` and
 `list_rings`, and sees exactly what the public board shows.
 
-Without a token it is read-only, so it has no power the public site does not
-already give away. Set `VALEGARD_MCP_TOKEN`, `VALEGARD_MCP_EMAIL` and
-`VALEGARD_MCP_PASSWORD` in Vercel and send the token as an `Authorization`
-header, and the posting tools appear too — see
-[`mcp/README.md`](mcp/README.md).
+Read-only by default, so it has no power the public site does not already give
+away. Send your Valegard sign-in as an `Authorization: Basic` header and the
+posting tools appear, acting as you — see [`mcp/README.md`](mcp/README.md).
+Nothing needs configuring on the server.
 
 ### Local — can also post
 

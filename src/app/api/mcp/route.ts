@@ -4,8 +4,8 @@
  *
  * Read tools are open: anyone with the URL gets exactly what the public
  * board shows, and nothing more. Posting tools appear only for a caller
- * that sends the shared token, and the write itself is made as a real
- * Supabase account, so row level security still decides what may change.
+ * who sends their own Valegard sign-in, and the write is made as that
+ * person, so row level security applies their permissions.
  * See src/lib/mcp-admin.ts.
  *
  * Speaks JSON-RPC over HTTP directly rather than through the MCP SDK's
@@ -18,10 +18,11 @@ import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing, RINGS, ringNumeral } from "@/data/rings";
 import { getSupabase } from "@/lib/supabase";
 import {
-  checkWriteAccess,
   findJobCode,
   insertJob,
   patchJob,
+  resolveAccess,
+  type Access,
 } from "@/lib/mcp-admin";
 
 export const dynamic = "force-dynamic";
@@ -216,7 +217,7 @@ function describeWriteError(error: unknown, code: string): string {
     return "Party size must be 1–12, and the minimum cannot exceed the maximum.";
   if (message.includes("jobs_ring_check")) return "Ring must be 1–5.";
   if (message.includes("row-level security"))
-    return "The database refused the write — the posting account is not an admin.";
+    return "The database refused the write — this account is not an admin.";
   return message;
 }
 
@@ -236,16 +237,16 @@ const fail = (body: string): ToolResult => ({
 async function callTool(
   name: string,
   args: Record<string, unknown>,
-  access: ReturnType<typeof checkWriteAccess>,
+  access: Access,
 ): Promise<ToolResult> {
   const supabase = getSupabase();
   if (!supabase) return fail("The job board is not configured.");
 
   if (name === "whoami") {
     return text(
-      access.allowed
+      access.canPost
         ? [
-            "This session may post to the board.",
+            `Signed in as ${access.email}, and this account may post.`,
             "",
             "Available: list_jobs, get_job, list_rings, create_job, update_job, set_job_visibility.",
           ].join("\n")
@@ -262,13 +263,17 @@ async function callTool(
    * Re-checked here rather than trusting that the tool was listed: a
    * caller can ask for any name regardless of what tools/list returned.
    */
-  if (WRITE_TOOL_NAMES.has(name) && !access.allowed)
+  if (WRITE_TOOL_NAMES.has(name) && !access.canPost)
     return fail(`Posting is not available for this session. ${access.reason}`);
 
   if (name === "create_job") {
+    // Repeats the guard above so the type narrows, and so a future write
+    // tool cannot reach the database by being added without one.
+    if (!access.canPost) return fail(access.reason);
+
     const { code, ...rest } = args as Record<string, unknown> & { code: string };
     try {
-      await insertJob({ objectives: [], code, ...rest });
+      await insertJob(access.token, { objectives: [], code, ...rest });
     } catch (error) {
       return fail(describeWriteError(error, String(code)));
     }
@@ -280,6 +285,8 @@ async function callTool(
   }
 
   if (name === "update_job" || name === "set_job_visibility") {
+    if (!access.canPost) return fail(access.reason);
+
     const code = String(args.code ?? "").trim();
     if (!code) return fail("Give the code of the posting to change.");
 
@@ -297,16 +304,16 @@ async function callTool(
 
     let rows;
     try {
-      rows = await patchJob(code, patch);
+      rows = await patchJob(access.token, code, patch);
     } catch (error) {
       return fail(describeWriteError(error, code));
     }
 
     if (!rows?.length) {
-      const exists = await findJobCode(code).catch(() => null);
+      const exists = await findJobCode(access.token, code).catch(() => null);
       return fail(
         exists
-          ? `${exists} exists, but the database refused the change — the posting account is not an admin.`
+          ? `${exists} exists, but the database refused the change.`
           : `No posting with code ${code}.`,
       );
     }
@@ -427,9 +434,9 @@ export async function POST(request: Request) {
       return result(id, {});
 
     case "tools/list": {
-      const access = checkWriteAccess(request);
+      const access = await resolveAccess(request);
       return result(id, {
-        tools: access.allowed ? [...READ_TOOLS, ...WRITE_TOOLS] : READ_TOOLS,
+        tools: access.canPost ? [...READ_TOOLS, ...WRITE_TOOLS] : READ_TOOLS,
       });
     }
 
@@ -437,7 +444,8 @@ export async function POST(request: Request) {
       const name = String(params?.name ?? "");
       const args = (params?.arguments ?? {}) as Record<string, unknown>;
       try {
-        return result(id, await callTool(name, args, checkWriteAccess(request)));
+        const access = await resolveAccess(request);
+        return result(id, await callTool(name, args, access));
       } catch (error) {
         return result(
           id,
