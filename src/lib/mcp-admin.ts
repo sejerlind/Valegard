@@ -39,9 +39,17 @@ type CachedSession = {
  */
 const sessions = new Map<string, CachedSession>();
 
+/*
+ * Clients differ in how they present a configured credential: some send
+ * it verbatim, others prepend a scheme of their own. Accept Basic,
+ * Bearer, or a bare value, and decide by whether it decodes to
+ * "email:password" rather than by the label on the front.
+ */
 function credentialsFrom(request: Request): { email: string; password: string } | null {
-  const header = request.headers.get("authorization") ?? "";
-  const encoded = header.match(/^Basic\s+(.+)$/i)?.[1];
+  const header = (request.headers.get("authorization") ?? "").trim();
+  if (!header) return null;
+
+  const encoded = header.replace(/^(?:Basic|Bearer)\s+/i, "").trim();
   if (!encoded) return null;
 
   let decoded: string;
@@ -56,7 +64,7 @@ function credentialsFrom(request: Request): { email: string; password: string } 
 
   const email = decoded.slice(0, separator).trim();
   const password = decoded.slice(separator + 1);
-  if (!email || !password) return null;
+  if (!email || !password || !email.includes("@")) return null;
   return { email, password };
 }
 
@@ -106,7 +114,7 @@ export async function resolveAccess(request: Request): Promise<Access> {
       canPost: false,
       email: null,
       reason:
-        "No sign-in supplied, so this is a read-only session. Send your Valegard login as an Authorization: Basic header to post.",
+        "No sign-in supplied, so this is a read-only session. Send your Valegard login as an Authorization header: Basic, then the base64 of email:password.",
     };
 
   const key = createHash("sha256")
