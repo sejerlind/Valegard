@@ -15,7 +15,13 @@ import { formatRing } from "@/data/rings";
 
 type Editing = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string };
 
-export function JobAdmin({ initialJobs }: { initialJobs: Job[] }) {
+export function JobAdmin({
+  initialJobs,
+  claimants,
+}: {
+  initialJobs: Job[];
+  claimants: Record<string, string>;
+}) {
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>({ kind: "none" });
   const [draft, setDraft] = useState<Draft>(BLANK_DRAFT);
@@ -154,6 +160,11 @@ export function JobAdmin({ initialJobs }: { initialJobs: Job[] }) {
                 {!job.is_visible && <span className="admin-chip">hidden</span>}
                 {job.status !== "open" && (
                   <span className="admin-chip">{job.status}</span>
+                )}
+                {claimants[job.code] && (
+                  <span className="admin-chip">
+                    taken by {claimants[job.code]}
+                  </span>
                 )}
               </p>
               <p className="mt-1 font-serif text-sm text-[#9a8a6a]">

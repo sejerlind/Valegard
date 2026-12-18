@@ -56,7 +56,7 @@ export async function middleware(request: NextRequest) {
     // Already signed in? No reason to look at the sign-in page.
     if (pathname === "/login" && user) {
       const url = request.nextUrl.clone();
-      url.pathname = request.nextUrl.searchParams.get("next") ?? "/";
+      url.pathname = request.nextUrl.searchParams.get("next") ?? "/delver";
       url.search = "";
       return NextResponse.redirect(url);
     }

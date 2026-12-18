@@ -4,6 +4,7 @@ import { getUser, isAdmin } from "@/lib/supabase/server";
 
 const NAV = [
   { href: "/", label: "Valegard" },
+  { href: "/delver", label: "Your Delver" },
   { href: "/world", label: "The World" },
   { href: "/job-board", label: "Job Board" },
   { href: "/religions", label: "Religions" },

@@ -942,3 +942,66 @@ select.admin-input option {
   background: rgba(196, 171, 126, 0.18);
   border-radius: 2px;
 }
+
+/* ---------------------------------------------------------------- *
+ * Claiming a posting                                                *
+ * ---------------------------------------------------------------- */
+
+.tag-claim {
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #f6ecd6;
+  background: #6b4a23;
+  border: 1px solid #6b4a23;
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    background 150ms ease,
+    border-color 150ms ease;
+}
+
+.tag-claim:hover:not(:disabled) {
+  background: #8a6130;
+  border-color: #8a6130;
+}
+
+.tag-claim[data-mine="true"] {
+  color: var(--ink-brown);
+  background: transparent;
+  border-color: rgba(109, 76, 34, 0.5);
+}
+
+.tag-claim[data-mine="true"]:hover:not(:disabled) {
+  color: #f6ecd6;
+  background: var(--ink-red);
+  border-color: var(--ink-red);
+}
+
+.tag-claim:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.tag-claim-note {
+  margin-top: 0.4rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-brown-soft);
+}
+
+.tag-claim-error {
+  margin-top: 0.4rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--ink-red);
+}

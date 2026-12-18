@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing } from "@/data/rings";
+import { ClaimButton } from "@/components/ClaimButton";
 
 const STATUS_LABEL: Record<Job["status"], string> = {
   open: "Open",
@@ -15,9 +16,11 @@ type Props = {
   job: Job;
   /** Index on the board; used only to vary the pinned angle. */
   index?: number;
+  /** The signed-in reader, so a tag can show whether it is theirs. */
+  viewerId?: string | null;
 };
 
-export function JobTag({ job, index = 0 }: Props) {
+export function JobTag({ job, index = 0, viewerId = null }: Props) {
   const [open, setOpen] = useState(false);
   const [briefHeight, setBriefHeight] = useState(0);
   const innerRef = useRef<HTMLDivElement>(null);
@@ -131,6 +134,8 @@ export function JobTag({ job, index = 0 }: Props) {
           </div>
         </>
       )}
+
+      <ClaimButton job={job} viewerId={viewerId} />
 
       <hr className="tag-rule-dashed mt-4 mb-2" />
       <p className="tag-notice">

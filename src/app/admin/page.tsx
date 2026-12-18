@@ -52,6 +52,15 @@ export default async function AdminPage() {
     .order("sort_order", { ascending: true })
     .order("code", { ascending: true });
 
+  /* Who holds each claim. Players never see these addresses. */
+  const { data: claimRows } = await supabase.rpc("admin_claimants");
+  const claimants = Object.fromEntries(
+    ((claimRows ?? []) as { code: string; email: string }[]).map((row) => [
+      row.code,
+      row.email,
+    ]),
+  );
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-12">
       <header className="mb-10 flex flex-wrap items-end justify-between gap-4 border-b border-[rgba(196,171,126,0.2)] pb-6">
@@ -79,7 +88,7 @@ export default async function AdminPage() {
           Could not load postings: {error.message}
         </p>
       ) : (
-        <JobAdmin initialJobs={(data ?? []) as Job[]} />
+        <JobAdmin initialJobs={(data ?? []) as Job[]} claimants={claimants} />
       )}
     </div>
   );

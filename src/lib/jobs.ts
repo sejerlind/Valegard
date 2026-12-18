@@ -33,6 +33,9 @@ export type Job = {
   party_max: number | null;
   /** Distance band beyond the Barrier, 1 (nearest) to 5. */
   ring: number | null;
+  /** The account that took this posting, if any. */
+  claimed_by: string | null;
+  claimed_at: string | null;
 };
 
 export type JobsResult = {

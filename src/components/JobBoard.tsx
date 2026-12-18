@@ -18,7 +18,13 @@ function matches(job: Job, filter: Filter) {
   return job.status === filter;
 }
 
-export function JobBoard({ jobs }: { jobs: Job[] }) {
+export function JobBoard({
+  jobs,
+  viewerId,
+}: {
+  jobs: Job[];
+  viewerId: string | null;
+}) {
   const [filter, setFilter] = useState<Filter>("open");
   const [query, setQuery] = useState("");
 
@@ -72,7 +78,12 @@ export function JobBoard({ jobs }: { jobs: Job[] }) {
       ) : (
         <div className="grid items-start gap-10 sm:grid-cols-2 xl:grid-cols-3">
           {visible.map((job, index) => (
-            <JobTag key={job.id} job={job} index={index} />
+            <JobTag
+              key={job.id}
+              job={job}
+              index={index}
+              viewerId={viewerId}
+            />
           ))}
         </div>
       )}

@@ -32,7 +32,8 @@ const PROTOCOL_VERSION = "2024-11-05";
 
 const SELECT =
   "id, code, title, job_type, client, destination, threat, reward, duration, " +
-  "summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring";
+  "summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring, " +
+  "claimed_by, claimed_at";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -218,6 +219,7 @@ function formatJob(job: Job, { full = false } = {}): string {
   if (party) lines.push(`  Party: ${party}`);
 
   lines.push(`  Duration: ${job.duration}`, `  Reward: ${job.reward}`);
+  if (job.claimed_by) lines.push("  Claimed: yes, a party has taken this");
 
   if (full) {
     if (job.summary) lines.push("", `  ${job.summary}`);
