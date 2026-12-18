@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isAdmin as isAdminFor, sessionForToken } from "@/lib/oauth";
 
 /*
  * Write access for the remote MCP endpoint.
@@ -108,6 +109,30 @@ async function isAdmin(token: string): Promise<boolean> {
  * one, and they simply get the read-only tools.
  */
 export async function resolveAccess(request: Request): Promise<Access> {
+  /*
+   * An OAuth bearer token is the preferred route: the person signed in on
+   * our own page and no password was typed into a client's config. Try it
+   * before falling back to Basic credentials.
+   */
+  const bearer = (request.headers.get("authorization") ?? "")
+    .match(/^Bearer\s+(.+)$/i)?.[1]
+    ?.trim();
+
+  if (bearer) {
+    const session = await sessionForToken(bearer).catch(() => null);
+    if (session) {
+      const admin = await isAdminFor(session.accessToken);
+      return admin
+        ? { canPost: true, email: "your account", token: session.accessToken }
+        : {
+            canPost: false,
+            email: null,
+            reason:
+              "Signed in, but that account is not in the admins table, so it cannot change postings.",
+          };
+    }
+  }
+
   const credentials = credentialsFrom(request);
   if (!credentials)
     return {

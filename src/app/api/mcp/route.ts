@@ -14,6 +14,7 @@
  */
 
 import { NextResponse } from "next/server";
+import { issuer } from "@/lib/oauth";
 import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing, RINGS, ringNumeral } from "@/data/rings";
 import { getSupabase } from "@/lib/supabase";
@@ -37,7 +38,19 @@ const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type, Authorization, Mcp-Session-Id",
+  "Access-Control-Expose-Headers": "WWW-Authenticate",
 };
+
+/*
+ * Points a client at the authorization server. Reading does not require a
+ * token, so this is advertised rather than enforced with a 401: players
+ * use the board anonymously and only posting needs an account.
+ */
+const authenticateHeader = (request: Request) => ({
+  "WWW-Authenticate": `Bearer resource_metadata="${issuer(
+    request,
+  )}/.well-known/oauth-protected-resource"`,
+});
 
 // ---------------------------------------------------------------------------
 // Tools
@@ -459,9 +472,16 @@ export async function POST(request: Request) {
   }
 }
 
-/** No server-initiated stream; clients fall back to plain POST. */
-export async function GET() {
-  return new NextResponse("Method Not Allowed", { status: 405, headers: CORS });
+/**
+ * No server-initiated stream, so clients fall back to plain POST. The
+ * challenge header is included so a client probing here can discover the
+ * authorization server.
+ */
+export async function GET(request: Request) {
+  return new NextResponse("Method Not Allowed", {
+    status: 405,
+    headers: { ...CORS, ...authenticateHeader(request) },
+  });
 }
 
 export async function OPTIONS() {
