@@ -3,7 +3,8 @@
 Companion site for the **Valegard** D&D campaign — the last city of humanity,
 and the Delvers who leave it.
 
-**Live at [valegard.vercel.app](https://valegard.vercel.app)**
+**Live at [valegard.vercel.app](https://valegard.vercel.app)** — private: every
+page needs an account, which the DM creates.
 
 | Page | What it is |
 | --- | --- |
@@ -11,7 +12,8 @@ and the Delvers who leave it.
 | `/job-board` | Expedition postings, as pinned cargo tags |
 | `/world` | The setting, and an interactive map of the city |
 | `/religions` | The seven Old World faiths |
-| `/admin` | Where the DM manages postings (sign-in required) |
+| `/admin` | Where the DM manages postings (admins only) |
+| `/login` | Everyone signs in here |
 
 Built with Next.js 15 (App Router), TypeScript, Tailwind v4, and Supabase for
 the postings.
@@ -104,18 +106,15 @@ Add this as a custom connector in Claude — web, desktop or phone:
 https://valegard.vercel.app/api/mcp
 ```
 
-**To just ask questions**, that URL is all anyone needs. No install, no
-account. It sees exactly what the public board shows.
+**To ask questions**, a player adds that URL and signs in with the account you
+made them. They get the same postings the board shows them.
 
-**To post and edit**, pick **OAuth** with **automatic registration (DCR)** and
-turn on **log in on demand**. The first time a posting tool is used you are
-sent to a Valegard page, you sign in with your admin account, and the posting
-tools appear. Writes are made as you, so the same row level security that
-guards the website guards this.
+Pick **OAuth** with **automatic registration (DCR)**. Claude sends you to a
+Valegard page to sign in, and the tools appear: reading for any account,
+posting as well for an admin. Both are done as that person, so the same row
+level security that guards the website guards this.
 
-Claude warns that the server "did not ask for login" — expected, because
-reading genuinely needs no account. Add it anyway; see
-[`mcp/README.md`](mcp/README.md) for that and the rest of the detail.
+Detail in [`mcp/README.md`](mcp/README.md).
 
 There is also a local server in [`mcp/`](mcp) that runs on your own machine,
 useful offline or against a dev database.
@@ -142,7 +141,18 @@ overwrite values you have set.
 
 Run them in date order after pulling changes that need them.
 
-### Letting someone sign in
+### Adding a player
+
+Authentication → Users → **Add user**, tick **Auto Confirm User**, and give
+them the password. That is the whole process: any account can read the board,
+and only accounts in `admins` can change it.
+
+Leave public signups **off**. With them on, anyone could make themselves an
+account and read the board, which is what the sign-in requirement is for.
+
+Remove someone by deleting their user in the dashboard.
+
+### Letting someone post
 
 1. **Create the user.** Authentication → Users → *Add user*. Tick **Auto
    Confirm User**, or sign-in fails with `Email not confirmed`.
@@ -163,17 +173,16 @@ strangers register.
 
 ### How the protection actually works
 
-Signing in is not enough to change anything. Every write is checked by row
-level security against the `admins` table, so an account not listed there is
-refused by Postgres itself. The `/admin` route guard only saves you looking at
-a screen you could not use.
+Two separate rules, both enforced by Postgres rather than by the app:
 
-That is why the publishable key is safe in the browser: it grants reading
-visible postings and nothing more. Verified — posting with it alone returns
+- **Reading** needs any signed-in account. The publishable key alone returns
+  nothing, so the board is not readable from the internet even though the key
+  is public.
+- **Writing** needs a row in `admins`. An account without one is refused:
+  `new row violates row-level security policy for table "jobs"`.
 
-```
-401  new row violates row-level security policy for table "jobs"
-```
+The page gate and the `/admin` route guard are conveniences on top. Someone
+who got past them would still see an empty board.
 
 ---
 

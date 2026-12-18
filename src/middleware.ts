@@ -2,13 +2,26 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Keeps the auth session fresh on every request and keeps signed-out
- * visitors out of /admin.
+ * Keeps the auth session fresh, and keeps the site closed to strangers.
  *
- * The guard here is a convenience, not the security boundary: row level
- * security in Postgres is what actually stops a non-admin writing. Even if
- * someone reached an admin screen, every query they made would be refused.
+ * Every page needs an account. The pages are a convenience gate; the real
+ * boundary is in Postgres, where the jobs table is readable only by a
+ * signed-in account and writable only by an admin. Someone who got past
+ * this would still see nothing.
+ *
+ * Accounts are made by the DM in the Supabase dashboard. Public signups
+ * must stay off, or anyone could let themselves in.
  */
+
+/*
+ * Reachable without a session, each for its own reason:
+ *   /login            you cannot sign in from behind a sign-in gate
+ *   /oauth/*          the OAuth flow carries its own sign-in step
+ *   /.well-known/*    discovery has to be readable for OAuth to start
+ *   /api/mcp          authenticates per request with a bearer token
+ */
+const OPEN = ["/login", "/oauth", "/.well-known", "/api/mcp"];
+
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
@@ -38,19 +51,23 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isLogin = pathname === "/admin/login";
 
-  if (pathname.startsWith("/admin") && !isLogin && !user) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/admin/login";
-    url.searchParams.set("next", pathname);
-    return NextResponse.redirect(url);
+  if (OPEN.some((prefix) => pathname.startsWith(prefix))) {
+    // Already signed in? No reason to look at the sign-in page.
+    if (pathname === "/login" && user) {
+      const url = request.nextUrl.clone();
+      url.pathname = request.nextUrl.searchParams.get("next") ?? "/";
+      url.search = "";
+      return NextResponse.redirect(url);
+    }
+    return response;
   }
 
-  if (isLogin && user) {
+  if (!user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/admin";
+    url.pathname = "/login";
     url.search = "";
+    url.searchParams.set("next", pathname);
     return NextResponse.redirect(url);
   }
 
@@ -58,5 +75,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  /*
+   * Everything except Next's own assets and static files. Those carry no
+   * campaign content, and gating them would break the sign-in page's own
+   * styling.
+   */
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|woff2?)$).*)",
+  ],
 };

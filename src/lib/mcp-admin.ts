@@ -24,8 +24,16 @@ const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export type Access =
-  | { canPost: false; email: string | null; reason: string }
-  | { canPost: true; email: string; token: string };
+  /** No usable sign-in: the endpoint answers 401 and nothing is served. */
+  | { signedIn: false; reason: string }
+  /** A real account. canPost is false for players, true for admins. */
+  | {
+      signedIn: true;
+      email: string | null;
+      token: string;
+      canPost: boolean;
+      reason?: string;
+    };
 
 type CachedSession = {
   token: string;
@@ -122,24 +130,24 @@ export async function resolveAccess(request: Request): Promise<Access> {
     const session = await sessionForToken(bearer).catch(() => null);
     if (session) {
       const admin = await isAdminFor(session.accessToken);
-      return admin
-        ? { canPost: true, email: "your account", token: session.accessToken }
-        : {
-            canPost: false,
-            email: null,
-            reason:
-              "Signed in, but that account is not in the admins table, so it cannot change postings.",
-          };
+      return {
+        signedIn: true,
+        email: null,
+        token: session.accessToken,
+        canPost: admin,
+        reason: admin
+          ? undefined
+          : "This account is not in the admins table, so it can read the board but not change it.",
+      };
     }
   }
 
   const credentials = credentialsFrom(request);
   if (!credentials)
     return {
-      canPost: false,
-      email: null,
+      signedIn: false,
       reason:
-        "No sign-in supplied, so this is a read-only session. Send your Valegard login as an Authorization header: Basic, then the base64 of email:password.",
+        "The Valegard board is private. Sign in through the connector, or send your login as an Authorization: Basic header.",
     };
 
   const key = createHash("sha256")
@@ -147,15 +155,16 @@ export async function resolveAccess(request: Request): Promise<Access> {
     .digest("hex");
 
   const cached = sessions.get(key);
-  if (cached && cached.expiresAt > Date.now() + 60_000) {
-    return cached.admin
-      ? { canPost: true, email: cached.email, token: cached.token }
-      : {
-          canPost: false,
-          email: cached.email,
-          reason: `Signed in as ${cached.email}, but that account is not in the admins table, so it cannot change postings.`,
-        };
-  }
+  if (cached && cached.expiresAt > Date.now() + 60_000)
+    return {
+      signedIn: true,
+      email: cached.email,
+      token: cached.token,
+      canPost: cached.admin,
+      reason: cached.admin
+        ? undefined
+        : `Signed in as ${cached.email}, but that account is not in the admins table, so it can read the board but not change it.`,
+    };
 
   let session: { token: string; email: string };
   try {
@@ -163,8 +172,7 @@ export async function resolveAccess(request: Request): Promise<Access> {
   } catch (error) {
     sessions.delete(key);
     return {
-      canPost: false,
-      email: credentials.email,
+      signedIn: false,
       reason: error instanceof Error ? error.message : "Could not sign in.",
     };
   }
@@ -176,13 +184,20 @@ export async function resolveAccess(request: Request): Promise<Access> {
     expiresAt: Date.now() + 55 * 60_000,
   });
 
-  return admin
-    ? { canPost: true, email: session.email, token: session.token }
-    : {
-        canPost: false,
-        email: session.email,
-        reason: `Signed in as ${session.email}, but that account is not in the admins table, so it cannot change postings.`,
-      };
+  return {
+    signedIn: true,
+    email: session.email,
+    token: session.token,
+    canPost: admin,
+    reason: admin
+      ? undefined
+      : `Signed in as ${session.email}, but that account is not in the admins table, so it can read the board but not change it.`,
+  };
+}
+
+/** A read made as the signed-in person, so RLS decides what comes back. */
+export async function selectJobs(token: string, query: string) {
+  return authed(token, `jobs?${query}`, { method: "GET" });
 }
 
 // ---------------------------------------------------------------------------

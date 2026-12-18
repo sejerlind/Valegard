@@ -216,7 +216,7 @@ server.registerTool(
     const lines = [
       session.signedIn
         ? `Signed in as ${session.email}.`
-        : "Not signed in — reading the public board only.",
+        : "Not signed in. The board is private, so nothing will come back until you configure VALEGARD_EMAIL and VALEGARD_PASSWORD.",
       session.admin
         ? "This account is an admin: it can post and edit."
         : "This account cannot change postings.",
@@ -287,7 +287,12 @@ server.registerTool(
     } catch (error) {
       return fail(explain(error.message));
     }
-    if (!data.length) return text("No postings match.");
+    if (!data.length)
+      return text(
+        session.signedIn
+          ? "No postings match."
+          : "No postings came back. The board is private, so set VALEGARD_EMAIL and VALEGARD_PASSWORD to read it.",
+      );
 
     const note =
       include_hidden && !session.admin
@@ -320,7 +325,9 @@ server.registerTool(
     const data = rows[0];
     if (!data)
       return fail(
-        `No posting with code ${code}. It may be hidden, completed, or the code may be wrong.`,
+        session.signedIn
+          ? `No posting with code ${code}. It may be hidden, completed, or the code may be wrong.`
+          : "The board is private. Set VALEGARD_EMAIL and VALEGARD_PASSWORD to read it.",
       );
     return text(formatJob(data, { full: true }));
   },

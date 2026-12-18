@@ -2,11 +2,11 @@
  * Remote MCP endpoint, so an assistant can be pointed at the deployed site
  * with nothing to install and no repository to clone.
  *
- * Read tools are open: anyone with the URL gets exactly what the public
- * board shows, and nothing more. Posting tools appear only for a caller
- * who sends their own Valegard sign-in, and the write is made as that
- * person, so row level security applies their permissions.
- * See src/lib/mcp-admin.ts.
+ * The board is private, so every call needs an account: without one the
+ * endpoint answers 401 and points at the authorization server. A player
+ * gets the read tools, an admin also gets the posting ones, and both
+ * reads and writes are made as that person, so row level security
+ * applies their permissions. See src/lib/mcp-admin.ts.
  *
  * Speaks JSON-RPC over HTTP directly rather than through the MCP SDK's
  * transport, which expects Node request and response objects that a route
@@ -17,12 +17,12 @@ import { NextResponse } from "next/server";
 import { issuer } from "@/lib/oauth";
 import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing, RINGS, ringNumeral } from "@/data/rings";
-import { getSupabase } from "@/lib/supabase";
 import {
   findJobCode,
   insertJob,
   patchJob,
   resolveAccess,
+  selectJobs,
   type Access,
 } from "@/lib/mcp-admin";
 
@@ -51,6 +51,16 @@ const authenticateHeader = (request: Request) => ({
     request,
   )}/.well-known/oauth-protected-resource"`,
 });
+
+/*
+ * 401 rather than an empty answer: it is what tells a client to start the
+ * OAuth flow, and it is the honest reply now that the board is private.
+ */
+const unauthorised = (request: Request, reason: string) =>
+  NextResponse.json(
+    { jsonrpc: "2.0", error: { code: -32001, message: reason } },
+    { status: 401, headers: { ...CORS, ...authenticateHeader(request) } },
+  );
 
 // ---------------------------------------------------------------------------
 // Tools
@@ -250,22 +260,19 @@ const fail = (body: string): ToolResult => ({
 async function callTool(
   name: string,
   args: Record<string, unknown>,
-  access: Access,
+  access: Access & { signedIn: true },
 ): Promise<ToolResult> {
-  const supabase = getSupabase();
-  if (!supabase) return fail("The job board is not configured.");
-
   if (name === "whoami") {
     return text(
       access.canPost
         ? [
-            `Signed in as ${access.email}, and this account may post.`,
+            `Signed in${access.email ? ` as ${access.email}` : ""}, and this account may post.`,
             "",
             "Available: list_jobs, get_job, list_rings, create_job, update_job, set_job_visibility.",
           ].join("\n")
         : [
-            "Read-only session.",
-            access.reason,
+            "Signed in, read-only.",
+            access.reason ?? "",
             "",
             "Available: list_jobs, get_job, list_rings.",
           ].join("\n"),
@@ -282,7 +289,8 @@ async function callTool(
   if (name === "create_job") {
     // Repeats the guard above so the type narrows, and so a future write
     // tool cannot reach the database by being added without one.
-    if (!access.canPost) return fail(access.reason);
+    if (!access.canPost)
+      return fail(access.reason ?? "This account cannot post.");
 
     const { code, ...rest } = args as Record<string, unknown> & { code: string };
     try {
@@ -298,7 +306,8 @@ async function callTool(
   }
 
   if (name === "update_job" || name === "set_job_visibility") {
-    if (!access.canPost) return fail(access.reason);
+    if (!access.canPost)
+      return fail(access.reason ?? "This account cannot post.");
 
     const code = String(args.code ?? "").trim();
     if (!code) return fail("Give the code of the posting to change.");
@@ -351,49 +360,53 @@ async function callTool(
     const code = safeTerm(String(args.code ?? ""));
     if (!code) return fail("Give a posting code, e.g. J-04.");
 
-    const { data, error } = await supabase
-      .from("jobs")
-      .select(SELECT)
-      .eq("is_visible", true)
-      .neq("status", "completed")
-      .ilike("code", code)
-      .maybeSingle();
+    let rows: Job[];
+    try {
+      rows = (await selectJobs(
+        access.token,
+        `select=${encodeURIComponent(SELECT)}&status=neq.completed` +
+          `&code=ilike.${encodeURIComponent(code)}&limit=1`,
+      )) as Job[];
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : "Lookup failed.");
+    }
 
-    if (error) return fail(error.message);
-    if (!data) return fail(`No posting on the board with code ${code}.`);
-    return text(formatJob(data as unknown as Job, { full: true }));
+    if (!rows.length) return fail(`No posting on the board with code ${code}.`);
+    return text(formatJob(rows[0], { full: true }));
   }
 
   if (name === "list_jobs") {
-    let query = supabase
-      .from("jobs")
-      .select(SELECT)
-      .eq("is_visible", true)
-      .neq("status", "completed");
-
-    if (typeof args.status === "string") query = query.eq("status", args.status);
-    if (typeof args.ring === "number") query = query.eq("ring", args.ring);
-    if (typeof args.threat === "string") query = query.eq("threat", args.threat);
+    const parts = [
+      `select=${encodeURIComponent(SELECT)}`,
+      typeof args.status === "string"
+        ? `status=eq.${args.status}`
+        : "status=neq.completed",
+    ];
+    if (typeof args.ring === "number") parts.push(`ring=eq.${args.ring}`);
+    if (typeof args.threat === "string") parts.push(`threat=eq.${args.threat}`);
 
     if (typeof args.search === "string") {
       const term = safeTerm(args.search);
-      if (term)
-        query = query.or(
-          `title.ilike.%${term}%,client.ilike.%${term}%,destination.ilike.%${term}%`,
+      if (term) {
+        const like = encodeURIComponent(`*${term}*`);
+        parts.push(
+          `or=(title.ilike.${like},client.ilike.${like},destination.ilike.${like})`,
         );
+      }
     }
 
-    const limit = typeof args.limit === "number" ? args.limit : 50;
-    const { data, error } = await query
-      .order("sort_order", { ascending: true })
-      .order("code", { ascending: true })
-      .limit(limit);
+    parts.push("order=sort_order.asc,code.asc");
+    parts.push(`limit=${typeof args.limit === "number" ? args.limit : 50}`);
 
-    if (error) return fail(error.message);
-    if (!data?.length) return text("No postings match.");
-    return text(
-      (data as unknown as Job[]).map((job) => formatJob(job)).join("\n\n"),
-    );
+    let rows: Job[];
+    try {
+      rows = (await selectJobs(access.token, parts.join("&"))) as Job[];
+    } catch (error) {
+      return fail(error instanceof Error ? error.message : "Lookup failed.");
+    }
+
+    if (!rows.length) return text("No postings match.");
+    return text(rows.map((job) => formatJob(job)).join("\n\n"));
   }
 
   return fail(`Unknown tool: ${name}`);
@@ -428,6 +441,16 @@ export async function POST(request: Request) {
 
   const { id, method, params } = body;
 
+  /*
+   * Every method needs an account, the handshake included. Answering
+   * initialize without one is what made Claude report that the server
+   * "did not ask for login", and it would no longer be true: the board
+   * is private, so there is nothing to serve a stranger.
+   */
+  const access = await resolveAccess(request);
+  if (!access.signedIn && method !== "notifications/initialized")
+    return unauthorised(request, access.reason);
+
   switch (method) {
     case "initialize":
       return result(id, {
@@ -447,7 +470,7 @@ export async function POST(request: Request) {
       return result(id, {});
 
     case "tools/list": {
-      const access = await resolveAccess(request);
+      if (!access.signedIn) return unauthorised(request, access.reason);
       return result(id, {
         tools: access.canPost ? [...READ_TOOLS, ...WRITE_TOOLS] : READ_TOOLS,
       });
@@ -457,7 +480,7 @@ export async function POST(request: Request) {
       const name = String(params?.name ?? "");
       const args = (params?.arguments ?? {}) as Record<string, unknown>;
       try {
-        const access = await resolveAccess(request);
+        if (!access.signedIn) return unauthorised(request, access.reason);
         return result(id, await callTool(name, args, access));
       } catch (error) {
         return result(

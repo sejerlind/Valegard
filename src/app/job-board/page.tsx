@@ -8,8 +8,11 @@ export const metadata: Metadata = {
     "Expedition postings pinned at the workshop, waiting for a crew willing to cross the Barrier.",
 };
 
-/** Postings change between sessions; re-fetch at most once a minute. */
-export const revalidate = 60;
+/*
+ * Rendered per request, not cached: the board is read as the signed-in
+ * account now, so a shared cached copy would be wrong.
+ */
+export const dynamic = "force-dynamic";
 
 export default async function JobBoardPage() {
   const { jobs, source, message } = await getJobs();

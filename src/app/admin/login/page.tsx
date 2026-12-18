@@ -1,28 +1,13 @@
-import type { Metadata } from "next";
-import { Suspense } from "react";
-import { LoginForm } from "@/components/admin/LoginForm";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = {
-  title: "Workshop Sign In",
-  robots: { index: false, follow: false },
-};
-
-export default function LoginPage() {
-  return (
-    <div className="mx-auto flex max-w-md flex-col px-6 py-24">
-      <p className="display-caps text-center text-[0.6rem] text-[#9a8a6a]">
-        Delvers&rsquo; Workshop
-      </p>
-      <h1 className="mt-3 text-center font-display text-3xl tracking-[0.1em] text-[#e9d4a6]">
-        Sign In
-      </h1>
-      <p className="mt-4 text-center font-serif text-[#b4a382]">
-        For the one who keeps the board.
-      </p>
-
-      <Suspense>
-        <LoginForm />
-      </Suspense>
-    </div>
-  );
+/** Kept so older links still work; everyone signs in at /login now. */
+export default async function AdminLoginRedirect({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const next = params.next;
+  const target = Array.isArray(next) ? next[0] : next;
+  redirect(`/login${target ? `?next=${encodeURIComponent(target)}` : ""}`);
 }
