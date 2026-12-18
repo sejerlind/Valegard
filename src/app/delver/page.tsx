@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { JobTag } from "@/components/JobTag";
-import { getClaimedJobs } from "@/lib/jobs-server";
+import { getJoinedJobs } from "@/lib/jobs-server";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 
 export default async function DelverPage() {
   const user = await getUser();
-  const claimed = await getClaimedJobs();
+  const joined = await getJoinedJobs();
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-16">
@@ -31,13 +31,13 @@ export default async function DelverPage() {
 
       <section>
         <h2 className="display-caps text-[0.65rem] text-[#9a8a6a]">
-          Jobs you have taken
+          Jobs you have signed up for
         </h2>
 
-        {claimed.length === 0 ? (
+        {joined.length === 0 ? (
           <div className="mt-6 rounded-sm border border-[rgba(196,171,126,0.22)] bg-black/20 px-6 py-10 text-center">
             <p className="font-serif text-lg text-[#b4a382]">
-              Nothing claimed. The board is full of work.
+              You are not on any expedition. The board is full of work.
             </p>
             <Link
               href="/job-board"
@@ -48,7 +48,7 @@ export default async function DelverPage() {
           </div>
         ) : (
           <div className="mt-6 grid items-start gap-10 sm:grid-cols-2">
-            {claimed.map((job, index) => (
+            {joined.map((job, index) => (
               <JobTag
                 key={job.id}
                 job={job}

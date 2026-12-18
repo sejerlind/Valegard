@@ -15,7 +15,7 @@
 
 import { NextResponse } from "next/server";
 import { issuer } from "@/lib/oauth";
-import { formatPartySize, type Job } from "@/lib/jobs";
+import { formatPartySize, partyStanding, type Job } from "@/lib/jobs";
 import { formatRing, RINGS, ringNumeral } from "@/data/rings";
 import {
   findJobCode,
@@ -33,7 +33,7 @@ const PROTOCOL_VERSION = "2024-11-05";
 const SELECT =
   "id, code, title, job_type, client, destination, threat, reward, duration, " +
   "summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring, " +
-  "claimed_by, claimed_at";
+  "job_signups(user_id)";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -219,7 +219,8 @@ function formatJob(job: Job, { full = false } = {}): string {
   if (party) lines.push(`  Party: ${party}`);
 
   lines.push(`  Duration: ${job.duration}`, `  Reward: ${job.reward}`);
-  if (job.claimed_by) lines.push("  Claimed: yes, a party has taken this");
+  const signups = partyStanding(job);
+  if (signups.count > 0) lines.push(`  Signed up: ${signups.label}`);
 
   if (full) {
     if (job.summary) lines.push("", `  ${job.summary}`);

@@ -17,10 +17,10 @@ type Editing = { kind: "none" } | { kind: "new" } | { kind: "edit"; id: string }
 
 export function JobAdmin({
   initialJobs,
-  claimants,
+  parties,
 }: {
   initialJobs: Job[];
-  claimants: Record<string, string>;
+  parties: Record<string, string[]>;
 }) {
   const router = useRouter();
   const [editing, setEditing] = useState<Editing>({ kind: "none" });
@@ -161,12 +161,17 @@ export function JobAdmin({
                 {job.status !== "open" && (
                   <span className="admin-chip">{job.status}</span>
                 )}
-                {claimants[job.code] && (
+                {parties[job.code]?.length ? (
                   <span className="admin-chip">
-                    taken by {claimants[job.code]}
+                    {parties[job.code].length} signed up
                   </span>
-                )}
+                ) : null}
               </p>
+              {parties[job.code]?.length ? (
+                <p className="mt-1 font-serif text-sm text-[#b4a382]">
+                  Party: {parties[job.code].join(", ")}
+                </p>
+              ) : null}
               <p className="mt-1 font-serif text-sm text-[#9a8a6a]">
                 {[
                   job.job_type,

@@ -125,7 +125,7 @@ async function signIn() {
 const SELECT =
   "id, code, title, job_type, client, destination, threat, reward, duration, " +
   "summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring, " +
-  "claimed_by, claimed_at";
+  "job_signups(user_id)";
 
 function formatJob(job, { full = false } = {}) {
   const head = `${job.code} — ${job.title}`;
@@ -150,7 +150,8 @@ function formatJob(job, { full = false } = {}) {
 
   lines.push(`  Duration: ${job.duration}`);
   lines.push(`  Reward: ${job.reward}`);
-  if (job.claimed_by) lines.push("  Claimed: yes, a party has taken this");
+  const signedUp = job.job_signups?.length ?? 0;
+  if (signedUp > 0) lines.push(`  Signed up: ${signedUp}`);
 
   if (full) {
     if (job.summary) lines.push("", `  ${job.summary}`);

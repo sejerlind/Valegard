@@ -13,7 +13,7 @@ page needs an account, which the DM creates.
 | `/world` | The setting, and an interactive map of the city |
 | `/religions` | The seven Old World faiths |
 | `/admin` | Where the DM manages postings (admins only) |
-| `/delver` | Where a player lands: the jobs they have taken |
+| `/delver` | Where a player lands: the jobs they have signed up for |
 | `/login` | Everyone signs in here |
 
 Built with Next.js 15 (App Router), TypeScript, Tailwind v4, and Supabase for
@@ -142,17 +142,22 @@ overwrite values you have set.
 
 Run them in date order after pulling changes that need them.
 
-### Claiming
+### Signing up for a job
 
-A player opens a posting and presses **Claim this job**: it becomes theirs,
-its status turns to claimed, and it appears on their `/delver` page. They can
-give it back, and you can take it back from `/admin`, where each claimed
-posting shows who holds it. Players see only that a job is taken, not by whom.
+A posting is taken by a party, not one player. Each of them presses **Sign
+up** and the tag counts them against the recommended size — `3 of 3–5 signed
+up` — refusing anyone past `party_max`. The posting turns to claimed while
+anyone is on it and back to open when the last person leaves, and it shows on
+every member's `/delver` page.
 
-Claiming goes through a database function rather than an update policy. Row
-level security works on rows, not columns, so a policy letting players claim
-would also let them rewrite the reward. The two functions touch the claim
-columns and nothing else.
+`/admin` lists who is on each posting. Players see the count, not the
+addresses.
+
+Signing up goes through database functions rather than an update policy. Row
+level security works on rows, not columns, so a policy permissive enough to
+let a player sign up would also let them rewrite the reward. The functions
+touch the signup table and the status, nothing else, and nobody can sign
+anyone else up.
 
 ### Adding a player
 

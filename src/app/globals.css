@@ -944,8 +944,23 @@ select.admin-input option {
 }
 
 /* ---------------------------------------------------------------- *
- * Claiming a posting                                                *
+ * Signing up for a posting                                          *
  * ---------------------------------------------------------------- */
+
+.tag-party-count {
+  margin-bottom: 0.4rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.54rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-align: center;
+  color: var(--ink-brown);
+}
+
+.tag-party-count[data-full="true"] {
+  color: var(--ink-red);
+}
 
 .tag-claim {
   width: 100%;

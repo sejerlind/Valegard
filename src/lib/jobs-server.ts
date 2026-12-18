@@ -9,7 +9,7 @@ import { isOnBoard, type Job, type JobsResult } from "@/lib/jobs";
  */
 
 const SELECT =
-  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring, claimed_by, claimed_at";
+  "id, code, title, job_type, client, destination, threat, reward, duration, summary, objectives, notice, status, sort_order, is_visible, party_min, party_max, ring, job_signups(user_id)";
 
 /**
  * Loads the job board as the signed-in reader. The table is readable only
@@ -70,20 +70,24 @@ export async function getJobs(): Promise<JobsResult> {
   };
 }
 
-/** The postings this reader has taken. Empty when signed out. */
-export async function getClaimedJobs(): Promise<Job[]> {
+/** The postings this reader has signed up for. Empty when signed out. */
+export async function getJoinedJobs(): Promise<Job[]> {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return [];
 
+  /* Filters on the joined table, so only postings this reader is on. */
   const { data, error } = await supabase
     .from("jobs")
     .select(SELECT)
-    .eq("claimed_by", user.id)
+    .eq("job_signups.user_id", user.id)
+    .not("job_signups", "is", null)
     .order("sort_order", { ascending: true });
 
   if (error || !data) return [];
-  return (data as unknown as Job[]).filter(isOnBoard);
+  return (data as unknown as Job[])
+    .filter(isOnBoard)
+    .filter((job) => job.job_signups?.length);
 }

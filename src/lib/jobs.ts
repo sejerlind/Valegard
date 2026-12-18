@@ -33,10 +33,39 @@ export type Job = {
   party_max: number | null;
   /** Distance band beyond the Barrier, 1 (nearest) to 5. */
   ring: number | null;
-  /** The account that took this posting, if any. */
-  claimed_by: string | null;
-  claimed_at: string | null;
+  /** Who has signed up, as a list of account ids. */
+  job_signups: { user_id: string }[];
 };
+
+/** How a posting's party stands against its recommended size. */
+export function partyStanding(job: Job): {
+  count: number;
+  full: boolean;
+  label: string;
+} {
+  const count = job.job_signups?.length ?? 0;
+  const { party_min: min, party_max: max } = job;
+  const full = max !== null && count >= max;
+
+  const target =
+    min !== null && max !== null
+      ? min === max
+        ? `${min}`
+        : `${min}\u2013${max}`
+      : min !== null
+        ? `${min}+`
+        : max !== null
+          ? `up to ${max}`
+          : null;
+
+  return {
+    count,
+    full,
+    label: target
+      ? `${count} of ${target} signed up`
+      : `${count} signed up`,
+  };
+}
 
 export type JobsResult = {
   jobs: Job[];

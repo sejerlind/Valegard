@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { formatPartySize, type Job } from "@/lib/jobs";
 import { formatRing } from "@/data/rings";
-import { ClaimButton } from "@/components/ClaimButton";
+import { PartyButton } from "@/components/PartyButton";
 
 const STATUS_LABEL: Record<Job["status"], string> = {
   open: "Open",
@@ -135,7 +135,7 @@ export function JobTag({ job, index = 0, viewerId = null }: Props) {
         </>
       )}
 
-      <ClaimButton job={job} viewerId={viewerId} />
+      <PartyButton job={job} viewerId={viewerId} />
 
       <hr className="tag-rule-dashed mt-4 mb-2" />
       <p className="tag-notice">

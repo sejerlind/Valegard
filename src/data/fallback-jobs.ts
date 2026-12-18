@@ -29,8 +29,7 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 3,
     party_max: 4,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
   {
     id: "seed-j-02",
@@ -56,8 +55,7 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 3,
     party_max: 5,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
   {
     id: "seed-j-03",
@@ -83,8 +81,7 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 4,
     party_max: 4,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
   {
     id: "seed-j-04",
@@ -110,8 +107,7 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 4,
     party_max: 6,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
   {
     id: "seed-j-05",
@@ -137,8 +133,7 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 4,
     party_max: 5,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
   {
     id: "seed-j-06",
@@ -164,7 +159,6 @@ export const FALLBACK_JOBS: Job[] = [
     party_min: 5,
     party_max: 6,
     is_visible: true,
-    claimed_by: null,
-    claimed_at: null,
+    job_signups: [],
   },
 ];
