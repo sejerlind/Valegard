@@ -1616,3 +1616,183 @@ select.admin-input option {
     align-items: flex-start;
   }
 }
+
+/* ---------------------------------------------------------------- *
+ * Data tables (crafting admin)                                      *
+ * ---------------------------------------------------------------- */
+
+.data-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.data-count {
+  margin-left: auto;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7d6a4d;
+}
+
+/*
+ * Ten columns do not fit a laptop, so the table keeps its columns and
+ * scrolls sideways rather than reflowing. A reflow turned every row into
+ * a stack of unlabelled values — a worse answer than a scrollbar.
+ */
+.data-table {
+  border: 1px solid rgba(196, 171, 126, 0.18);
+  border-radius: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(196, 171, 126, 0.35) transparent;
+}
+
+/* ID · name · tier · family · rarity · value · weight · state · used · actions */
+.data-head,
+.data-row {
+  display: grid;
+  grid-template-columns:
+    5rem minmax(7rem, 1.6fr) 2.5rem minmax(6rem, 1fr) minmax(4.5rem, 0.8fr)
+    4.5rem 4.5rem 5rem 3.5rem 8rem;
+  gap: 0.6rem;
+  align-items: center;
+  /* Fits a 1024-wide pane without scrolling; wider than that it relaxes. */
+  min-width: 56rem;
+  padding: 0.55rem 0.9rem;
+}
+
+/* ID · name · profession · tier · ingredients · cost · sells · DC · actions */
+.data-table-recipes .data-head,
+.data-table-recipes .data-row {
+  grid-template-columns:
+    5rem minmax(8rem, 1.3fr) 6rem 2.5rem minmax(9rem, 1.6fr)
+    4.5rem 4.5rem 2.5rem 8rem;
+  min-width: 57rem;
+}
+
+.data-head {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #8d7a59;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid rgba(196, 171, 126, 0.2);
+}
+
+.data-row {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.92rem;
+  color: #c4ab7e;
+  border-bottom: 1px solid rgba(196, 171, 126, 0.08);
+  transition: background 120ms ease;
+}
+
+.data-row:last-child {
+  border-bottom: 0;
+}
+
+.data-row:nth-child(even) {
+  background: rgba(0, 0, 0, 0.12);
+}
+
+.data-row:hover {
+  background: rgba(196, 171, 126, 0.07);
+}
+
+.data-id {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  color: #9a8a6a;
+}
+
+.data-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #e9d4a6;
+}
+
+.data-dim {
+  color: #8d7a59;
+}
+
+/* An ingredient summary is long; one line of it is enough to recognise. */
+.data-summary {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-flag {
+  padding: 0.08rem 0.35rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.42rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #1b120a;
+  background: #b99f71;
+  border-radius: 2px;
+}
+
+.data-action {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.48rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 0.3rem 0.55rem;
+  color: #e2cb9c;
+  background: transparent;
+  border: 1px solid rgba(196, 171, 126, 0.3);
+  border-radius: 2px;
+  cursor: pointer;
+  transition:
+    color 140ms ease,
+    background 140ms ease,
+    border-color 140ms ease;
+}
+
+.data-action:hover:not(:disabled) {
+  color: #1b120a;
+  background: #d8bf8d;
+  border-color: #d8bf8d;
+}
+
+.data-action-danger {
+  color: #c08476;
+  border-color: rgba(190, 95, 75, 0.35);
+}
+
+.data-action-danger:hover:not(:disabled) {
+  color: #f6ecd6;
+  background: #8c3a28;
+  border-color: #8c3a28;
+}
+
+.data-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+
+.data-empty {
+  padding: 2rem;
+  font-family: var(--font-serif), Georgia, serif;
+  text-align: center;
+  color: #8d7a59;
+}
+
+
+/* The row whose form is open above the table. */
+.data-row[data-editing="true"] {
+  background: rgba(216, 191, 141, 0.12);
+  box-shadow: inset 3px 0 0 #d8bf8d;
+}

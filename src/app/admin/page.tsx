@@ -101,6 +101,9 @@ export default async function AdminPage() {
         <a href="#tree" className="toc-chip">
           The tree
         </a>
+        <Link href="/admin/crafting" className="toc-chip">
+          Crafting →
+        </Link>
       </nav>
 
       <section id="board" className="scroll-mt-8">
