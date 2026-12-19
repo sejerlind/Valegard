@@ -2,11 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JobTag } from "@/components/JobTag";
 import { CharacterForm } from "@/components/CharacterForm";
+import { ServiceRecord } from "@/components/ServiceRecord";
+import { SkillTree } from "@/components/SkillTree";
 import {
   getJoinedJobs,
   getMyCharacter,
   getPartyNames,
 } from "@/lib/jobs-server";
+import { getMyRecord } from "@/lib/job-log-server";
+import { getMySkills } from "@/lib/skills-server";
 import { getUser } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -17,15 +21,17 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DelverPage() {
-  const [user, joined, character] = await Promise.all([
+  const [user, joined, character, skills, record] = await Promise.all([
     getUser(),
     getJoinedJobs(),
     getMyCharacter(),
+    getMySkills(),
+    getMyRecord(),
   ]);
   const names = await getPartyNames(joined);
 
   return (
-    <div className="mx-auto max-w-4xl px-6 py-16">
+    <div className="mx-auto max-w-5xl px-6 py-16">
       <header className="text-center">
         <p className="display-caps text-[0.6rem] text-[#9a8a6a]">
           Delvers&rsquo; Workshop
@@ -43,6 +49,18 @@ export default async function DelverPage() {
           Your character
         </h2>
         {user && <CharacterForm userId={user.id} character={character} />}
+      </section>
+
+      <section className="mb-14">
+        <h2 className="display-caps mb-2 text-[0.65rem] text-[#9a8a6a]">
+          Training
+        </h2>
+        <p className="mb-6 font-serif text-[#8d7a59]">
+          Gold earned in the field buys training. Ask for a node and the DM
+          approves it; nothing leaves your purse until they do. Profession
+          levels are set by the DM by hand and open the branches behind them.
+        </p>
+        <SkillTree state={skills} />
       </section>
 
       <section>
@@ -75,6 +93,17 @@ export default async function DelverPage() {
             ))}
           </div>
         )}
+      </section>
+
+      <section className="mt-16">
+        <h2 className="display-caps mb-2 text-[0.65rem] text-[#9a8a6a]">
+          Service record
+        </h2>
+        <p className="mb-6 font-serif text-[#8d7a59]">
+          Every job you have been on, as the DM closed it out. A posting
+          joins this the moment it is marked finished.
+        </p>
+        <ServiceRecord record={record} />
       </section>
 
       <section className="mt-16 border-t border-[rgba(196,171,126,0.2)] pt-10 text-center">
