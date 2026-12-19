@@ -1,0 +1,40 @@
+#!/bin/sh
+#
+# Refuses a push that would land on main directly.
+#
+# main is deploy: Vercel ships production from it, so changes belong in a
+# pull request where CI can measure them first. GitHub cannot enforce that
+# for a private repo on the Free plan, so this hook stands in for a
+# ruleset. It is a guard rail, not a lock: --no-verify walks straight past
+# it, and it only exists in clones that have run
+#
+#   git config core.hooksPath .githooks
+#
+# (see the Contributing section of README.md).
+
+protected=main
+
+while read -r _local_ref _local_sha remote_ref _remote_sha; do
+	case "$remote_ref" in
+	"refs/heads/$protected")
+		# A delete pushes the zero sha; refuse that too.
+		printf '%s\n' \
+			"pre-push: refusing to push straight to $protected." \
+			"" \
+			"main deploys to production, so it takes changes only through a" \
+			"pull request. Put this work on a branch instead:" \
+			"" \
+			"    git switch -c my-change" \
+			"    git push -u origin my-change" \
+			"    gh pr create --fill" \
+			"" \
+			"CI runs Lint, Typecheck, Build and MCP server on the PR; merge" \
+			"once they are green. If you genuinely mean to push to main," \
+			"pass --no-verify." \
+			>&2
+		exit 1
+		;;
+	esac
+done
+
+exit 0

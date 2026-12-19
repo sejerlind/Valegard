@@ -1,0 +1,16 @@
+# Default: let git normalise text in the repo and check it out per platform.
+* text=auto
+
+# Hooks and workflows are read by sh and by Linux runners. A CRLF checkout
+# on Windows would make the hook fail with "bad interpreter", so pin these
+# to LF whatever core.autocrlf says locally.
+.githooks/** text eol=lf
+*.sh text eol=lf
+*.mjs text eol=lf
+.github/workflows/*.yml text eol=lf
+supabase/**/*.sql text eol=lf
+
+# Binary, never touched.
+*.woff2 binary
+*.webp binary
+*.ico binary

@@ -236,12 +236,64 @@ who got past them would still see an empty board.
 
 ## Deployment
 
-Vercel, connected to this repository; pushing to `main` deploys.
+Vercel, connected to this repository; merging to `main` deploys production.
+Nothing is pushed to `main` directly — see [Contributing](#contributing).
 
 Both environment variables must be set in Vercel (Settings → Environment
 Variables), and **the build succeeds without them**, which makes it easy to
 miss — the board quietly serves fallback postings and `/admin` fails only when
 visited. After adding them, redeploy.
+
+---
+
+## Contributing
+
+`main` is production, so changes reach it through a pull request rather than
+straight onto it.
+
+```bash
+git switch -c my-change
+# ...work...
+git push -u origin my-change
+gh pr create --fill
+```
+
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) then runs four checks on
+the pull request, in parallel:
+
+| Check | What it runs |
+| --- | --- |
+| Lint | `npm run lint` |
+| Typecheck | `npm run typecheck` (`tsc --noEmit`) |
+| Build | `npm run build`, with placeholder Supabase values |
+| MCP server | `npm ci` in `mcp/`, then a parse of both modules |
+
+Merge once all four are green. Vercel builds a preview for the branch
+alongside them, so the change can be looked at before it ships.
+
+The Build check passes placeholders rather than the real connection values
+because every Supabase page is `force-dynamic` and falls back to the bundled
+postings — the build never reaches the database, so a pull request build needs
+no secret of ours.
+
+### The push guard
+
+Run this once per clone:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+[`.githooks/pre-push`](.githooks/pre-push) then refuses a push that would land
+on `main`, naming the branch flow instead. `--no-verify` walks past it, which
+is the escape hatch for a genuine emergency.
+
+**It is a guard rail, not a rule GitHub enforces.** Required checks and
+protected branches need either GitHub Pro or a public repository, and this one
+is private on the Free plan — so the CI result is advisory and the hook lives
+only in clones that have been pointed at `.githooks`. On Pro, a single ruleset
+on `main` — pull request required, those four checks required, no direct
+pushes — would replace both and actually hold.
 
 ---
 
