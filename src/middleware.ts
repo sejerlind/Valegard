@@ -46,9 +46,14 @@ export async function middleware(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  /*
+   * getClaims verifies the token against the project's public keys
+   * instead of asking the auth server on every single request. It still
+   * goes through getSession first, so an expiring token is refreshed and
+   * the cookie written back exactly as before.
+   */
+  const { data: claims } = await supabase.auth.getClaims();
+  const user = claims?.claims?.sub ? claims.claims : null;
 
   const { pathname } = request.nextUrl;
 

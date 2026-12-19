@@ -30,19 +30,31 @@ export async function createClient() {
   );
 }
 
+export type Viewer = { id: string; email: string | null };
+
 /**
- * The signed-in user, or null. Checks with the auth server rather than
- * trusting the cookie, which is why this is getUser and not getSession.
+ * The signed-in reader, or null.
  *
- * Wrapped in cache() so the layout and the page it renders share one
- * answer: both want the user, and each call is a round trip.
+ * getClaims verifies the token's signature against the project's public
+ * keys rather than asking the auth server who this is, so an ordinary
+ * page load makes no network call for identity at all. The project signs
+ * with ES256, so the check is genuine cryptography, not a decode: a
+ * forged or tampered token fails it.
+ *
+ * The trade-off is freshness. A token stays valid until it expires, so
+ * deleting an account elsewhere is not noticed here until then. Writing
+ * is unaffected either way, because Postgres checks the token itself on
+ * every query.
+ *
+ * Wrapped in cache() so the layout and the page share one answer.
  */
-export const getUser = cache(async () => {
+export const getUser = cache(async (): Promise<Viewer | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return user;
+  const { data, error } = await supabase.auth.getClaims();
+  if (error || !data?.claims?.sub) return null;
+
+  const claims = data.claims as { sub: string; email?: string };
+  return { id: claims.sub, email: claims.email ?? null };
 });
 
 /**
