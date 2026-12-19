@@ -158,6 +158,8 @@ have set. Run them in date order.
 | `2026-12-18_private_board.sql` | Closes the board: reading needs an account |
 | `2026-12-18_party_signups.sql` | A party signs up together |
 | `2026-12-19_characters.sql` | A character per player, and party names |
+| `2026-12-19_skill_tree.sql` | The skill tree, the gold ledger and profession levels |
+| `2026-12-20_job_log.sql` | A service record per delver, and payouts that name a job |
 
 `private_board` wants the matching code deployed first. Between running it and
 that deploy, the board would fall back to the bundled example postings.
@@ -180,6 +182,56 @@ Characters use ordinary row level security rather than the functions the rest
 of the schema leans on: the row is the unit of ownership, so "your own row"
 states the rule exactly. Every member can read every character, which is what
 lets a party name itself.
+
+### Service records
+
+Each delver's `/delver` page carries a record of the jobs they have been on:
+date, posting, where it went, how it went for them, and what it paid.
+
+A line is written automatically when you mark a posting **completed** on
+`/admin` — one for every delver signed up to it at that moment. Backing out
+beforehand leaves no trace, which is the point: the record is where they
+actually went. You can then set each person's outcome (returned, failed,
+died, withdrew) and add a note, or add a line by hand for a job that never
+reached the board.
+
+`job_signups` could not be the record. A row there is deleted the moment a
+player leaves a posting, and deleting a posting takes its signups with it, so
+`job_log` copies the code, title, destination, ring and threat onto the line
+and keeps standing when the posting is gone.
+
+Payouts can name a job: the **Pay out** box has a posting picker, and the
+matching line of the record then shows what it paid. Gold stays a ledger —
+the link is one nullable column on `delver_ledger`, so a payout for anything
+else is unaffected.
+
+### The skill tree
+
+Each player's `/delver` page carries a tree of training they buy with the gold
+they earn in a session. Three rules shape it:
+
+- **The DM pays, the player spends.** Gold only enters a purse from the
+  Workshop page. Everything is a ledger row, so a balance is always
+  explainable and a correction is just another row.
+- **A purchase is a request.** The player asks for a node; the DM approves or
+  refuses it on `/admin`. Only an approval writes the negative row that spends
+  the gold, and the cost is frozen when the request goes in, so repricing a
+  node later cannot change what was agreed. Gold under a pending request shows
+  as held and cannot be promised twice.
+- **Profession levels are set by hand.** Smithing, Leatherworking,
+  Woodworking, Alchemy, Enchanting and Jewelcrafting each carry a level 1–10
+  that the DM keeps on the Workshop page. They are not bought and carry no XP
+  here; they gate the nodes behind them.
+
+The tree itself lives in the database and is edited from `/admin` → **The
+tree**: add a node, reprice it, point it at a prerequisite, gate it behind a
+profession level, or hide it while it is a draft. The seed follows
+`02 Level Systems` in the campaign workbook — class training 2 to 20 at the
+book's prices, plus three placeholder perks per profession to rename.
+
+Every player write goes through a database function, never a table policy, for
+the same reason signups do: a policy permissive enough to let someone ask for
+a node would also let them award themselves the gold to pay for it.
 
 ### Signing up for a job
 
@@ -339,10 +391,16 @@ src/components/
   JobTag.tsx            A single pinned cargo tag
   JobBoard.tsx          Filters and search
   CityMap.tsx           Map hotspots, tooltips, expand view
+  SkillTree.tsx         The training tree on /delver
+  ServiceRecord.tsx     The job history on /delver
   admin/                Admin forms and list
 src/lib/
   jobs.ts               Job types and formatters, safe on the client
   jobs-server.ts        Loading the board, server only
+  job-log.ts            Record types and outcomes, safe on the client
+  job-log-server.ts     Loading a record and the DM's view, server only
+  skills.ts             Tree types and node states, safe on the client
+  skills-server.ts      Loading a tree and the DM's view, server only
   oauth.ts              OAuth server helpers
   mcp-admin.ts          Who may read and post over MCP
   supabase/             Session-aware clients, server and browser

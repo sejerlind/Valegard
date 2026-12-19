@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DelverAdmin } from "@/components/admin/DelverAdmin";
 import { JobAdmin } from "@/components/admin/JobAdmin";
 import { SignOutButton } from "@/components/admin/SignOutButton";
+import { SkillTreeAdmin } from "@/components/admin/SkillTreeAdmin";
+import { getAdminJobLog } from "@/lib/job-log-server";
+import { getAdminSkills } from "@/lib/skills-server";
 import { createClient, getUser, isAdmin } from "@/lib/supabase/server";
 import type { Job } from "@/lib/jobs";
 
@@ -52,7 +56,11 @@ export default async function AdminPage() {
     .order("code", { ascending: true });
 
   /* Who is on each posting. Players never see these addresses. */
-  const { data: partyRows } = await supabase.rpc("admin_parties");
+  const [{ data: partyRows }, skills, log] = await Promise.all([
+    supabase.rpc("admin_parties"),
+    getAdminSkills(),
+    getAdminJobLog(),
+  ]);
   const parties: Record<string, string[]> = {};
   for (const row of (partyRows ?? []) as { code: string; member: string }[]) {
     (parties[row.code] ??= []).push(row.member);
@@ -80,13 +88,70 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      {error ? (
-        <p className="admin-error">
-          Could not load postings: {error.message}
+      <nav className="mb-10 flex flex-wrap gap-4">
+        <a href="#board" className="toc-chip">
+          The board
+        </a>
+        <a href="#training" className="toc-chip">
+          Training
+          {skills.requests.length > 0 && (
+            <span className="admin-chip ml-2">{skills.requests.length}</span>
+          )}
+        </a>
+        <a href="#tree" className="toc-chip">
+          The tree
+        </a>
+      </nav>
+
+      <section id="board" className="scroll-mt-8">
+        {error ? (
+          <p className="admin-error">
+            Could not load postings: {error.message}
+          </p>
+        ) : (
+          <JobAdmin initialJobs={(data ?? []) as Job[]} parties={parties} />
+        )}
+      </section>
+
+      <section
+        id="training"
+        className="mt-16 scroll-mt-8 border-t border-[rgba(196,171,126,0.2)] pt-10"
+      >
+        <h2 className="mb-2 font-display text-2xl tracking-[0.1em] text-[#e9d4a6]">
+          Training
+        </h2>
+        <p className="mb-8 font-serif text-[#8d7a59]">
+          What each delver has earned, what they are asking to buy, the
+          profession levels you keep by hand, and the record of what they
+          have been on.
         </p>
-      ) : (
-        <JobAdmin initialJobs={(data ?? []) as Job[]} parties={parties} />
-      )}
+        <DelverAdmin
+          delvers={skills.delvers}
+          requests={skills.requests}
+          branches={skills.branches}
+          levels={skills.levels}
+          jobs={(data ?? []).map((job) => ({
+            id: job.id,
+            code: job.code,
+            title: job.title,
+          }))}
+          log={log}
+        />
+      </section>
+
+      <section
+        id="tree"
+        className="mt-16 scroll-mt-8 border-t border-[rgba(196,171,126,0.2)] pt-10"
+      >
+        <h2 className="mb-2 font-display text-2xl tracking-[0.1em] text-[#e9d4a6]">
+          The tree
+        </h2>
+        <p className="mb-8 font-serif text-[#8d7a59]">
+          The nodes themselves: what they cost, what unlocks them, and which
+          are drafted. Changes show on every delver&rsquo;s tree at once.
+        </p>
+        <SkillTreeAdmin branches={skills.branches} nodes={skills.nodes} />
+      </section>
     </div>
   );
 }
