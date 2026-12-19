@@ -280,6 +280,12 @@ the pull request, in parallel:
 Merge once all four are green. Vercel builds a preview for the branch
 alongside them, so the change can be looked at before it ships.
 
+A pull request that touches only markdown or the font licences skips CI
+altogether — there is nothing in it for these checks to measure, and the run
+is not worth the Actions minutes. Each job is also capped at 10 minutes (15
+for the build), so a hung step fails rather than running to GitHub's six-hour
+default.
+
 The Build check passes placeholders rather than the real connection values
 because every Supabase page is `force-dynamic` and falls back to the bundled
 postings — the build never reaches the database, so a pull request build needs

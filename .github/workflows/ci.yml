@@ -3,11 +3,23 @@ name: CI
 # Every change reaches main through a pull request, and these checks are
 # what main requires before it will take one. They also run on main itself
 # so a merge that somehow skipped review is still measured.
+# paths-ignore skips the whole run when a change touches nothing these
+# checks can measure. The run then does not appear on the pull request at
+# all, rather than appearing and passing — harmless while nothing is
+# required, but if main ever gets a ruleset requiring these checks, a
+# docs-only PR would wait forever for a check that never starts. The fix
+# then is a second workflow of the same job names that reports success.
 on:
   pull_request:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'src/fonts/*.txt'
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'src/fonts/*.txt'
 
 # A new push to a PR makes the previous run's answer stale, so drop it.
 concurrency:
@@ -21,6 +33,7 @@ jobs:
   lint:
     name: Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -33,6 +46,7 @@ jobs:
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -45,6 +59,7 @@ jobs:
   build:
     name: Build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Placeholders only. Every page that talks to Supabase is force-dynamic
     # and falls back to the bundled seed jobs, so the build never reaches
     # the real project — and no secret belongs in a PR build from a fork.
@@ -63,6 +78,7 @@ jobs:
   mcp:
     name: MCP server
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
