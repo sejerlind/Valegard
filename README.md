@@ -253,6 +253,17 @@ Variables), and **the build succeeds without them**, which makes it easy to
 miss — the board quietly serves fallback postings and `/admin` fails only when
 visited. After adding them, redeploy.
 
+Every pull request also gets its own preview deployment, separate from
+production. A push that changed nothing but documentation skips the build —
+[`scripts/vercel-ignore-build.sh`](scripts/vercel-ignore-build.sh) is wired up
+as `ignoreCommand` in [`vercel.json`](vercel.json), and matches the
+`paths-ignore` in CI.
+
+**That script's exit codes are inverted**: `0` skips the build, `1` builds. So
+every failure path in it exits 1. Reversing the two raises no error — it
+quietly stops the site deploying, and the only sign is deployments reading
+"skipped".
+
 ---
 
 ## Contributing
@@ -334,6 +345,7 @@ src/fonts/              Self-hosted Cinzel and EB Garamond
 src/middleware.ts       Refreshes the session, guards /admin
 supabase/               Schema and migrations
 mcp/                    Local MCP server, can post when signed in
+scripts/                The Vercel ignored-build check
 ```
 
 Content in `src/data/` is edited directly rather than stored in the database:
