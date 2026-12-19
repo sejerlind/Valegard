@@ -30,6 +30,15 @@ npm run dev
 
 Open http://localhost:3000. Node 20 or newer.
 
+One step more per clone, so the push guard is in place:
+
+```bash
+git config core.hooksPath .githooks
+```
+
+It refuses a push that would land on `main`, which deploys — see
+[Contributing](#contributing).
+
 Connection values live in `.env.local`, which is gitignored:
 
 ```
