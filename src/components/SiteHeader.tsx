@@ -16,8 +16,7 @@ export async function SiteHeader() {
    * sees which account they are on and how to leave it. Signed out, it
    * stays a plain nav: the only page they can reach is /login.
    */
-  const user = await getUser();
-  const admin = user ? await isAdmin() : false;
+  const [user, admin] = await Promise.all([getUser(), isAdmin()]);
 
   return (
     <header

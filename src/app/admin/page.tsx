@@ -14,8 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
-  const user = await getUser();
-  const admin = await isAdmin();
+  const [user, admin] = await Promise.all([getUser(), isAdmin()]);
 
   if (!admin) {
     return (

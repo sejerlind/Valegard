@@ -16,8 +16,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function JobBoardPage() {
-  const { jobs, source, message } = await getJobs();
-  const user = await getUser();
+  /* Independent, so they go together; the names need the jobs first. */
+  const [{ jobs, source, message }, user] = await Promise.all([
+    getJobs(),
+    getUser(),
+  ]);
   const names = await getPartyNames(jobs);
 
   return (

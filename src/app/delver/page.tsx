@@ -17,9 +17,11 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DelverPage() {
-  const user = await getUser();
-  const joined = await getJoinedJobs();
-  const character = await getMyCharacter();
+  const [user, joined, character] = await Promise.all([
+    getUser(),
+    getJoinedJobs(),
+    getMyCharacter(),
+  ]);
   const names = await getPartyNames(joined);
 
   return (
