@@ -6,7 +6,10 @@
 --
 -- Safe to re-run. Run it after 2026-12-19_skill_tree.sql, which creates the
 -- skill_branches table the professions here point at. The rows themselves
--- come next, in 2026-12-20_crafting_seed.sql.
+-- come next, in 2026-12-20_crafting_seed.sql — which is NOT in this
+-- repository, because the policies below make these three tables the DM's
+-- alone to read and a copy of their rows on GitHub would undo that. It is
+-- gitignored under supabase/private/; see the README there.
 --
 -- WHAT IS NOT STORED
 --   Three of the workbook's columns are arithmetic over the others, and
