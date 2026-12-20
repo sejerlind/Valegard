@@ -211,7 +211,11 @@ same sum live as you change the lines.
 
 The workbook gave each recipe three ingredient columns, because a sheet has
 to pick a number of columns. `recipe_ingredients` is one row per ingredient
-with a `slot` to order them, so a recipe may have as many as it needs.
+with a `slot` to order them, so a recipe may have as many as it needs. The
+same resource may not appear twice in one recipe — nine of the workbook's
+runes did, reading "4 × Clear Quartz; 3 × Clear Quartz", and the seed merges
+each into one line of seven. Value, tier and craft requirement are unchanged,
+because all three are sums.
 Rewriting those lines goes through `set_recipe_ingredients`, which replaces
 them inside one transaction — done as a separate delete and insert from the
 browser, a refused insert would leave a recipe with no ingredients at all

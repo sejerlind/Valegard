@@ -13,7 +13,7 @@
 -- have since edited on the site is never overwritten. To reset one to the
 -- workbook's version, delete it and run this again.
 --
--- RESOURCES 180 | RECIPES 411 | INGREDIENTS 1050
+-- RESOURCES 180 | RECIPES 411 | INGREDIENT LINES 1041
 
 -- -------------------------------------------------------------------------
 -- Resources
@@ -667,6 +667,36 @@ on conflict (id) do nothing;
 -- -------------------------------------------------------------------------
 -- Ingredients
 -- -------------------------------------------------------------------------
+
+/*
+ * 9 recipes listed the same resource in two of the workbook's three
+ * ingredient columns — "4 × Clear Quartz; 3 × Clear Quartz" — which is seven
+ * of one thing written on two lines. They are one line here, and the value,
+ * the highest material tier and the craft requirement all come out the same,
+ * because each of those is a sum.
+ *
+ * This clears whatever those recipes hold before the inserts below, so a
+ * database left half-seeded by the earlier version of this file — which
+ * stopped on the unique constraint partway through — ends up correct rather
+ * than keeping the first of the two lines. It touches nothing else, and it
+ * does nothing at all once the merged rows are in place.
+ */
+delete from public.recipe_ingredients
+ where recipe_id in ('REC313', 'REC314', 'REC315', 'REC316', 'REC317', 'REC318', 'REC319', 'REC320', 'REC321')
+   and (recipe_id, slot, resource_id, quantity) not in (
+     select recipe_id, slot, resource_id, quantity
+       from (values
+         ('REC313', 1::smallint, 'MAT009', 7),
+         ('REC314', 1::smallint, 'MAT009', 7),
+         ('REC315', 1::smallint, 'MAT009', 7),
+         ('REC316', 1::smallint, 'MAT009', 7),
+         ('REC317', 1::smallint, 'MAT009', 7),
+         ('REC318', 1::smallint, 'MAT009', 7),
+         ('REC319', 1::smallint, 'MAT009', 7),
+         ('REC320', 1::smallint, 'MAT009', 7),
+         ('REC321', 1::smallint, 'MAT009', 7)
+       ) as want(recipe_id, slot, resource_id, quantity)
+   );
 
 insert into public.recipe_ingredients
   (recipe_id, slot, resource_id, quantity)
@@ -1400,36 +1430,27 @@ values
   ('REC312', 1, 'MAT079', 1),
   ('REC312', 2, 'MAT170', 1),
   ('REC312', 3, 'MAT096', 1),
-  ('REC321', 1, 'MAT009', 4),
-  ('REC321', 2, 'MAT009', 3),
-  ('REC315', 1, 'MAT009', 4),
-  ('REC315', 2, 'MAT009', 3),
-  ('REC318', 1, 'MAT009', 4),
-  ('REC318', 2, 'MAT009', 3),
-  ('REC314', 1, 'MAT009', 4),
-  ('REC314', 2, 'MAT009', 3),
-  ('REC317', 1, 'MAT009', 4),
-  ('REC317', 2, 'MAT009', 3),
-  ('REC320', 1, 'MAT009', 4),
-  ('REC320', 2, 'MAT009', 3),
+  ('REC321', 1, 'MAT009', 7),
+  ('REC315', 1, 'MAT009', 7),
+  ('REC318', 1, 'MAT009', 7),
+  ('REC314', 1, 'MAT009', 7),
+  ('REC317', 1, 'MAT009', 7),
+  ('REC320', 1, 'MAT009', 7),
   ('REC125', 1, 'MAT009', 1),
   ('REC125', 2, 'MAT002', 1),
   ('REC050', 1, 'MAT009', 1),
-  ('REC050', 2, 'MAT022', 2)
+  ('REC050', 2, 'MAT022', 2),
+  ('REC050', 3, 'MAT012', 1),
+  ('REC126', 1, 'MAT009', 1),
+  ('REC126', 2, 'MAT011', 1),
+  ('REC319', 1, 'MAT009', 7),
+  ('REC316', 1, 'MAT009', 7),
+  ('REC313', 1, 'MAT009', 7)
 on conflict (recipe_id, slot) do nothing;
 
 insert into public.recipe_ingredients
   (recipe_id, slot, resource_id, quantity)
 values
-  ('REC050', 3, 'MAT012', 1),
-  ('REC126', 1, 'MAT009', 1),
-  ('REC126', 2, 'MAT011', 1),
-  ('REC319', 1, 'MAT009', 4),
-  ('REC319', 2, 'MAT009', 3),
-  ('REC316', 1, 'MAT009', 4),
-  ('REC316', 2, 'MAT009', 3),
-  ('REC313', 1, 'MAT009', 4),
-  ('REC313', 2, 'MAT009', 3),
   ('REC325', 1, 'MAT022', 4),
   ('REC325', 2, 'MAT129', 3),
   ('REC322', 1, 'MAT129', 4),
@@ -1540,12 +1561,7 @@ values
   ('REC351', 3, 'MAT081', 1),
   ('REC060', 1, 'MAT082', 1),
   ('REC060', 2, 'MAT080', 1),
-  ('REC060', 3, 'MAT074', 2)
-on conflict (recipe_id, slot) do nothing;
-
-insert into public.recipe_ingredients
-  (recipe_id, slot, resource_id, quantity)
-values
+  ('REC060', 3, 'MAT074', 2),
   ('REC349', 1, 'MAT072', 1),
   ('REC349', 2, 'MAT060', 1),
   ('REC349', 3, 'MAT152', 1),
@@ -1554,7 +1570,12 @@ values
   ('REC352', 3, 'MAT072', 1),
   ('REC355', 1, 'MAT081', 1),
   ('REC355', 2, 'MAT160', 1),
-  ('REC355', 3, 'MAT093', 1),
+  ('REC355', 3, 'MAT093', 1)
+on conflict (recipe_id, slot) do nothing;
+
+insert into public.recipe_ingredients
+  (recipe_id, slot, resource_id, quantity)
+values
   ('REC354', 1, 'MAT082', 1),
   ('REC354', 2, 'MAT073', 1),
   ('REC354', 3, 'MAT117', 1),
@@ -1665,12 +1686,7 @@ values
   ('REC384', 3, 'MAT129', 1),
   ('REC387', 1, 'MAT017', 3),
   ('REC387', 2, 'MAT039', 2),
-  ('REC387', 3, 'MAT035', 1)
-on conflict (recipe_id, slot) do nothing;
-
-insert into public.recipe_ingredients
-  (recipe_id, slot, resource_id, quantity)
-values
+  ('REC387', 3, 'MAT035', 1),
   ('REC390', 1, 'MAT137', 3),
   ('REC390', 2, 'MAT133', 2),
   ('REC390', 3, 'MAT146', 1),
@@ -1679,7 +1695,12 @@ values
   ('REC389', 3, 'MAT031', 1),
   ('REC067', 1, 'MAT051', 1),
   ('REC067', 2, 'MAT052', 1),
-  ('REC067', 3, 'MAT045', 1),
+  ('REC067', 3, 'MAT045', 1)
+on conflict (recipe_id, slot) do nothing;
+
+insert into public.recipe_ingredients
+  (recipe_id, slot, resource_id, quantity)
+values
   ('REC391', 1, 'MAT024', 3),
   ('REC391', 2, 'MAT023', 2),
   ('REC391', 3, 'MAT045', 1),

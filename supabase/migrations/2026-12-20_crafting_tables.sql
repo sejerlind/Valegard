@@ -133,7 +133,10 @@ alter table public.recipes enable row level security;
  * 01 Rules caps it at three.
  *
  * A resource may not appear twice in one recipe — that is two quantities of
- * the same thing, which is one line with a bigger number.
+ * the same thing, which is one line with a bigger number. Nine of the
+ * workbook's recipes did exactly that, reading "4 × Clear Quartz; 3 × Clear
+ * Quartz"; the seed merges them into one line of seven, and every derived
+ * number comes out the same, because each of them is a sum.
  */
 create table if not exists public.recipe_ingredients (
   recipe_id   text not null references public.recipes (id) on delete cascade,
