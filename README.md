@@ -169,11 +169,20 @@ have set. Run them in date order.
 | `2026-12-19_skill_tree.sql` | The skill tree, the gold ledger and profession levels |
 | `2026-12-20_job_log.sql` | A service record per delver, and payouts that name a job |
 | `2026-12-20_crafting_tables.sql` | Resources, recipes and ingredients, with derived costs as a view |
-| `2026-12-20_crafting_seed.sql` | The workbook's 180 resources, 411 recipes and 1,050 ingredient lines |
+| `2026-12-20_crafting_seed.sql` | The workbook's rows. **Not in this repo** — see below |
 | `2026-12-20_oauth_server_secret.sql` | Shuts the OAuth helper functions to everyone but this server |
 
 `private_board` wants the matching code deployed first. Between running it and
 that deploy, the board would fall back to the bundled example postings.
+
+`crafting_seed` is the one that is not here. `resources` and `recipes` are the
+DM's alone to read, and a copy of their rows in a public repository would hand
+players the true name and value of everything their characters have not yet
+identified — row level security cannot help with that. The tables are public,
+the rows are not: the file lives in [`supabase/private/`](supabase/private),
+which is gitignored, and
+[`supabase/tools/dump-crafting-seed.sql`](supabase/tools/dump-crafting-seed.sql)
+writes a fresh copy out of the database if that one is lost.
 
 `oauth_server_secret` has its own four-step order written at the top of the
 file, and it will not take the site down if you follow it: the gate stays

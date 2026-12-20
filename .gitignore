@@ -42,3 +42,12 @@ next-env.d.ts
 
 # keep the template committed
 !.env.example
+
+# Campaign data the players should not be able to read.
+#
+# The resources and recipes tables are the DM's alone — see the policies in
+# 2026-12-20_crafting_tables.sql — so their rows cannot live in a public repo
+# and still be a thing a character earns. The schema stays public; the data
+# does not. supabase/private/README.md says how to get it back.
+/supabase/private/*
+!/supabase/private/README.md

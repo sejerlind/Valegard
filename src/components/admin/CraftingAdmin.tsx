@@ -43,7 +43,7 @@ export function CraftingAdmin({ data }: { data: CraftingData }) {
           </span>{" "}
           and then{" "}
           <span className="text-[#c9a861]">
-            supabase/migrations/2026-12-20_crafting_seed.sql
+            supabase/private/2026-12-20_crafting_seed.sql
           </span>
           , and the workbook&rsquo;s 180 resources and 411 recipes appear
           here.
