@@ -160,6 +160,8 @@ have set. Run them in date order.
 | `2026-12-19_characters.sql` | A character per player, and party names |
 | `2026-12-19_skill_tree.sql` | The skill tree, the gold ledger and profession levels |
 | `2026-12-20_job_log.sql` | A service record per delver, and payouts that name a job |
+| `2026-12-20_crafting_tables.sql` | Resources, recipes and ingredients, with derived costs as a view |
+| `2026-12-20_crafting_seed.sql` | The workbook's 180 resources, 411 recipes and 1,050 ingredient lines |
 
 `private_board` wants the matching code deployed first. Between running it and
 that deploy, the board would fall back to the bundled example postings.
@@ -182,6 +184,54 @@ Characters use ordinary row level security rather than the functions the rest
 of the schema leans on: the row is the unit of ownership, so "your own row"
 states the rule exactly. Every member can read every character, which is what
 lets a party name itself.
+
+### Crafting: resources and recipes
+
+`/admin/crafting` — reached from **Crafting** in the header, beside
+**Workshop**, and from the jump links on the admin board — holds what used to
+be `03 Resources`, `04 Recipes & Items` and `04b Recipe Ingredients` in the
+campaign workbook: 180 resources, 411
+recipes and the 1,050 ingredient lines between them. Search, filter by
+profession or tier, edit in place, add and delete.
+
+**Three of the workbook's columns are gone, on purpose.** Ingredient value,
+highest material tier and craft requirement are arithmetic over the other
+columns, and every one of the 411 recipes agreed with the formula exactly,
+so they live in the `recipe_costs` view instead:
+
+| Was a column | Is now computed as |
+| --- | --- |
+| Ingredient Value | `sum(quantity × resource base value)` |
+| Highest Material Tier | `max(ingredient tier)` |
+| Craft Requirement | `max(recipe tier, highest material tier)` |
+| Base Profession XP | `recipe tier × 5`, a generated column on the row |
+
+In a sheet those drift the moment a price is edited and nobody re-drags the
+formula. Here editing one resource's base value reprices every recipe that
+uses it, because there is nothing to forget. The recipe editor shows the
+same sum live as you change the lines.
+
+The workbook gave each recipe three ingredient columns, because a sheet has
+to pick a number of columns. `recipe_ingredients` is one row per ingredient
+with a `slot` to order them, so a recipe may have as many as it needs. The
+same resource may not appear twice in one recipe — nine of the workbook's
+runes did, reading "4 × Clear Quartz; 3 × Clear Quartz", and the seed merges
+each into one line of seven. Value, tier and craft requirement are unchanged,
+because all three are sums.
+Rewriting those lines goes through `set_recipe_ingredients`, which replaces
+them inside one transaction — done as a separate delete and insert from the
+browser, a refused insert would leave a recipe with no ingredients at all
+and the screen would look like it had saved.
+
+Both migrations are re-runnable and the seed is `on conflict do nothing`, so
+a row you have edited on the site is never overwritten by re-running it. To
+reset one to the workbook's version, delete it and run the seed again.
+
+**This is DM-only.** A player reading the resource table would learn the true
+name and value of everything their character has never identified, which
+`01 Rules` makes a thing to be earned. A knowledge-gated view for players is
+its own piece of work, and so are the workbook's remaining tabs — locations,
+drop tables, knowledge, the Barrier project, the workshop and the session log.
 
 ### Service records
 
@@ -383,7 +433,7 @@ src/app/
   job-board/            The board (server-rendered, revalidates each minute)
   world/                Setting, districts, interactive map
   religions/            The seven faiths
-  admin/                Sign-in and the posting editor
+  admin/                Sign-in, the posting editor and /admin/crafting
   api/mcp/              Remote MCP endpoint
   oauth/                OAuth server: register, authorize, token
   .well-known/          OAuth discovery documents
@@ -393,10 +443,12 @@ src/components/
   CityMap.tsx           Map hotspots, tooltips, expand view
   SkillTree.tsx         The training tree on /delver
   ServiceRecord.tsx     The job history on /delver
-  admin/                Admin forms and list
+  admin/                Admin forms, lists and the crafting tables
 src/lib/
   jobs.ts               Job types and formatters, safe on the client
   jobs-server.ts        Loading the board, server only
+  crafting.ts           Resource and recipe types, safe on the client
+  crafting-server.ts    Loading the crafting tables, server only
   job-log.ts            Record types and outcomes, safe on the client
   job-log-server.ts     Loading a record and the DM's view, server only
   skills.ts             Tree types and node states, safe on the client

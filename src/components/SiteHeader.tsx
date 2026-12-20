@@ -10,6 +10,12 @@ const NAV = [
   { href: "/religions", label: "Religions" },
 ];
 
+/* Only ever rendered for an admin, and marked out in gold from the rest. */
+const ADMIN_NAV = [
+  { href: "/admin", label: "Workshop" },
+  { href: "/admin/crafting", label: "Crafting" },
+];
+
 export async function SiteHeader() {
   /*
    * Every page is behind a sign-in now, so the header is where a reader
@@ -39,14 +45,16 @@ export async function SiteHeader() {
                 {item.label}
               </Link>
             ))}
-            {admin && (
-              <Link
-                href="/admin"
-                className="display-caps text-[0.62rem] text-[#c9a861] transition-colors hover:text-[#e9d4a6]"
-              >
-                Workshop
-              </Link>
-            )}
+            {admin &&
+              ADMIN_NAV.map((item) => (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="display-caps text-[0.62rem] text-[#c9a861] transition-colors hover:text-[#e9d4a6]"
+                >
+                  {item.label}
+                </Link>
+              ))}
           </nav>
 
           {user && (
