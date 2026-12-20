@@ -43,7 +43,15 @@ export function FaithNav({ entries }: { entries: Entry[] }) {
 
   return (
     <>
-      <nav aria-label="Jump to a faith" className="toc-rail">
+      {/* Both navs carry suppressHydrationWarning for the reason the layout
+          gives: a landmark-navigation extension stamps data-landmark-index
+          onto them before React hydrates. It covers these two elements and
+          nothing within them. */}
+      <nav
+        aria-label="Jump to a faith"
+        className="toc-rail"
+        suppressHydrationWarning
+      >
         <p className="display-caps mb-3 text-[0.55rem] text-[#7d6a4d]">
           The Seven
         </p>
@@ -63,7 +71,11 @@ export function FaithNav({ entries }: { entries: Entry[] }) {
         </ul>
       </nav>
 
-      <nav aria-label="The faiths" className="toc-inline mt-14">
+      <nav
+        aria-label="The faiths"
+        className="toc-inline mt-14"
+        suppressHydrationWarning
+      >
         <h2 className="display-caps text-[0.65rem] text-[#9a8a6a]">
           The Seven
         </h2>

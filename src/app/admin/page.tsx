@@ -88,7 +88,11 @@ export default async function AdminPage() {
         </div>
       </header>
 
-      <nav className="mb-10 flex flex-wrap gap-4">
+      {/* A landmark-navigation extension stamps data-landmark-index onto
+          every real landmark before React hydrates, and a <nav> is one
+          wherever it sits. Same suppression as the layout's wrappers, and
+          the same scope: this element only, nothing inside it. */}
+      <nav className="mb-10 flex flex-wrap gap-4" suppressHydrationWarning>
         <a href="#board" className="toc-chip">
           The board
         </a>
@@ -103,6 +107,15 @@ export default async function AdminPage() {
         </a>
         <Link href="/admin/crafting" className="toc-chip toc-chip-away">
           Crafting
+          <span aria-hidden="true" className="ml-2 opacity-60">
+            &rarr;
+          </span>
+        </Link>
+        {/* An admin reaches the Archive with the posting tools in hand, so
+            it belongs on the bench beside the rest of the workshop and not
+            only in the site nav. */}
+        <Link href="/chat" className="toc-chip toc-chip-away">
+          The Archive
           <span aria-hidden="true" className="ml-2 opacity-60">
             &rarr;
           </span>
