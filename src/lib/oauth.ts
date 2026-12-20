@@ -10,11 +10,22 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
  * the only thing deciding what may change.
  *
  * Our own tokens never touch the database in the clear; only SHA-256
- * hashes are stored, so the table is useless to anyone who reads it.
+ * hashes are stored, so a leak of the table would not let anyone call this
+ * API. The Supabase refresh token in each row *is* stored as it came, and
+ * that one is a live credential: oauth_tokens is the most sensitive table
+ * here, not the least. Nothing but the gated functions can reach it.
  */
 
 const URL_BASE = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+/*
+ * The helper functions in the database are reachable with the publishable
+ * key, because that is the key this server holds, so each one asks for a
+ * secret only this server knows. See
+ * supabase/migrations/2026-12-20_oauth_server_secret.sql.
+ */
+const OAUTH_SECRET = process.env.VALEGARD_OAUTH_SECRET;
 
 export const SCOPE = "mcp";
 export const ACCESS_TOKEN_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -72,6 +83,30 @@ export async function rpc<T>(
   if (!response.ok)
     throw new Error(data?.message ?? `${response.status} ${response.statusText}`);
   return data as T;
+}
+
+/**
+ * An RPC only this server is allowed to make. The gated functions take the
+ * shared secret as `p_secret` and refuse anyone who cannot present it, which
+ * is what keeps them closed while the grant to `anon` stays in place.
+ *
+ * Not for `oauth_create_code` or `is_admin`: those take the caller's own
+ * access token and read auth.uid(), so the bearer is already the gate.
+ */
+export async function serviceRpc<T>(
+  name: string,
+  args: Record<string, unknown>,
+  bearer?: string,
+): Promise<T> {
+  /* Warned on use rather than on import, so a build without the secret in
+     the environment stays quiet while a live request does not. */
+  if (!OAUTH_SECRET)
+    console.warn(
+      `${name}: VALEGARD_OAUTH_SECRET is not set. Safe only while the gate in ` +
+        "server_secrets is unarmed; once armed, every OAuth call is refused.",
+    );
+
+  return rpc<T>(name, { ...args, p_secret: OAUTH_SECRET ?? null }, bearer);
 }
 
 export type SupabaseSession = {
@@ -148,7 +183,7 @@ export async function sessionForToken(
   if (cached && cached.expiresAt > Date.now() + 60_000)
     return { userId: cached.userId, accessToken: cached.accessToken };
 
-  const rows = await rpc<
+  const rows = await serviceRpc<
     { user_id: string; supabase_refresh: string; expired: boolean }[]
   >("oauth_lookup_token", { p_access_hash: hash }).catch(() => null);
 
@@ -163,7 +198,7 @@ export async function sessionForToken(
     return null;
   }
 
-  await rpc("oauth_update_refresh", {
+  await serviceRpc("oauth_update_refresh", {
     p_access_hash: hash,
     p_supabase_refresh: session.refresh_token,
   }).catch(() => undefined);

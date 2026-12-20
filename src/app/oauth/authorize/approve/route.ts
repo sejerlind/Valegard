@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { randomToken, rpc, signInWithPassword } from "@/lib/oauth";
+import {
+  randomToken,
+  rpc,
+  serviceRpc,
+  signInWithPassword,
+} from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -27,7 +32,7 @@ export async function POST(request: Request) {
   // Re-check the redirect here too: the page's check is not a gate on its own.
   let registered: string[] | null = null;
   try {
-    registered = await rpc<string[] | null>("oauth_client_redirects", {
+    registered = await serviceRpc<string[] | null>("oauth_client_redirects", {
       p_client_id: client_id,
     });
   } catch {

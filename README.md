@@ -44,7 +44,15 @@ Connection values live in `.env.local`, which is gitignored:
 ```
 NEXT_PUBLIC_SUPABASE_URL=https://bacxcmliegiyjkrtuqxo.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_...
+VALEGARD_OAUTH_SECRET=
 ```
+
+The first two are public by design and ship to the browser. The third is
+server only: the OAuth helper functions refuse any caller that cannot present
+it, which is what keeps them closed to anyone else holding the publishable
+key. Set it on Vercel too — see
+[`2026-12-20_oauth_server_secret.sql`](supabase/migrations/2026-12-20_oauth_server_secret.sql)
+for how to generate and arm one.
 
 If Supabase is unreachable or a column is missing, the board falls back to the
 bundled postings in `src/data/fallback-jobs.ts` and says so on the page — it
@@ -162,9 +170,15 @@ have set. Run them in date order.
 | `2026-12-20_job_log.sql` | A service record per delver, and payouts that name a job |
 | `2026-12-20_crafting_tables.sql` | Resources, recipes and ingredients, with derived costs as a view |
 | `2026-12-20_crafting_seed.sql` | The workbook's 180 resources, 411 recipes and 1,050 ingredient lines |
+| `2026-12-20_oauth_server_secret.sql` | Shuts the OAuth helper functions to everyone but this server |
 
 `private_board` wants the matching code deployed first. Between running it and
 that deploy, the board would fall back to the bundled example postings.
+
+`oauth_server_secret` has its own four-step order written at the top of the
+file, and it will not take the site down if you follow it: the gate stays
+dormant until you arm it, so there is room to deploy in between. Skip the
+arming step and the functions stay exactly as open as they are now.
 
 ### Characters
 

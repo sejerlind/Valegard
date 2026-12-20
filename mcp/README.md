@@ -88,11 +88,18 @@ which is what keeps row level security in charge.
 Three tables hold clients, codes and tokens. All have RLS on and **no
 policies**, so nothing reaches them with the publishable key; the only way in
 is a set of security definer functions that each do one narrow job. A code is
-tied to `auth.uid()`, so one cannot be minted for another account. Our own
-tokens are stored only as SHA-256 hashes. No service role key is used
-anywhere.
+tied to `auth.uid()`, so one cannot be minted for another account. No service
+role key is used anywhere.
 
-Set up by running [`supabase/migrations/2026-12-18_oauth.sql`](../supabase/migrations/2026-12-18_oauth.sql).
+Those functions are reachable with the publishable key, because that is the
+key the site itself holds, so each one asks for a shared secret that only the
+server knows — without it the call is refused. Our own tokens are stored only
+as SHA-256 hashes, but the Supabase refresh token in each row is stored as it
+came and is a live credential, so `oauth_tokens` is the table to guard most
+closely, not the least.
+
+Set up by running [`supabase/migrations/2026-12-18_oauth.sql`](../supabase/migrations/2026-12-18_oauth.sql)
+and then [`2026-12-20_oauth_server_secret.sql`](../supabase/migrations/2026-12-20_oauth_server_secret.sql).
 
 ## Local: a server that can post
 
