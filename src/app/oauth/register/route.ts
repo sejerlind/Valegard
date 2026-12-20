@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { rpc } from "@/lib/oauth";
+import { serviceRpc } from "@/lib/oauth";
 
 export const dynamic = "force-dynamic";
 
@@ -59,7 +59,7 @@ export async function POST(request: Request) {
   }
 
   try {
-    const clientId = await rpc<string>("oauth_register_client", {
+    const clientId = await serviceRpc<string>("oauth_register_client", {
       p_name: body.client_name ?? null,
       p_redirect_uris: redirectUris,
     });

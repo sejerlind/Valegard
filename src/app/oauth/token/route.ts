@@ -3,7 +3,7 @@ import {
   ACCESS_TOKEN_TTL_SECONDS,
   SCOPE,
   randomToken,
-  rpc,
+  serviceRpc,
   sha256,
   verifyPkce,
 } from "@/lib/oauth";
@@ -36,7 +36,7 @@ async function issue(
   const refreshToken = randomToken();
   const expiresAt = new Date(Date.now() + ACCESS_TOKEN_TTL_SECONDS * 1000);
 
-  await rpc("oauth_save_token", {
+  await serviceRpc("oauth_save_token", {
     p_access_hash: sha256(accessToken),
     p_refresh_hash: sha256(refreshToken),
     p_client_id: clientId,
@@ -85,7 +85,7 @@ export async function POST(request: Request) {
 
     let rows;
     try {
-      rows = await rpc<
+      rows = await serviceRpc<
         {
           client_id: string;
           redirect_uri: string;
@@ -126,7 +126,7 @@ export async function POST(request: Request) {
 
     let rows;
     try {
-      rows = await rpc<
+      rows = await serviceRpc<
         { client_id: string; user_id: string; supabase_refresh: string }[]
       >("oauth_take_refresh", { p_refresh_hash: sha256(refreshToken) });
     } catch (error) {

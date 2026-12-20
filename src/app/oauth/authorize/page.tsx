@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { AuthorizeForm } from "@/components/oauth/AuthorizeForm";
-import { rpc } from "@/lib/oauth";
+import { serviceRpc } from "@/lib/oauth";
 
 export const metadata: Metadata = {
   title: "Authorise",
@@ -72,7 +72,7 @@ export default async function AuthorizePage({
    */
   let registered: string[] | null = null;
   try {
-    registered = await rpc<string[] | null>("oauth_client_redirects", {
+    registered = await serviceRpc<string[] | null>("oauth_client_redirects", {
       p_client_id: clientId,
     });
   } catch {
