@@ -8,7 +8,6 @@ const NAV = [
   { href: "/world", label: "The World" },
   { href: "/job-board", label: "Job Board" },
   { href: "/religions", label: "Religions" },
-  { href: "/chat", label: "The Archive" },
 ];
 
 /* Only ever rendered for an admin, and marked out in gold from the rest. */

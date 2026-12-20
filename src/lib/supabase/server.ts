@@ -58,22 +58,6 @@ export const getUser = cache(async (): Promise<Viewer | null> => {
 });
 
 /**
- * The signed-in reader's Supabase access token, or null.
- *
- * Wanted only where a request has to be made *as* that person against the
- * REST API rather than through a client — the chat's board tools are the
- * one caller. Read from the session cookie rather than verified like
- * getUser's claims, because the point here is the token itself, and
- * Postgres verifies it on arrival anyway.
- */
-export const getAccessToken = cache(async (): Promise<string | null> => {
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.getSession();
-  if (error) return null;
-  return data.session?.access_token ?? null;
-});
-
-/**
  * True when the signed-in user has a row in public.admins. The check runs
  * in the database through the is_admin() helper, so the answer cannot be
  * faked from the browser.

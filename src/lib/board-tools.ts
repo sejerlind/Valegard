@@ -377,34 +377,3 @@ export async function callTool(
 
   return fail(`Unknown tool: ${name}`);
 }
-
-// ---------------------------------------------------------------------------
-// The same tools, as the OpenAI Responses API wants them
-// ---------------------------------------------------------------------------
-
-export type FunctionTool = {
-  type: "function";
-  name: string;
-  description: string;
-  parameters: Record<string, unknown>;
-};
-
-/**
- * The tools this person may use, in the Responses API's shape.
- *
- * A player gets the four read tools; an admin also gets the three that
- * write. The list is not the security boundary — `callTool` re-checks, and
- * the database checks after that — it is what keeps the model from
- * offering to do something it will only be refused for.
- */
-export const functionTools = (canPost: boolean): FunctionTool[] =>
-  (canPost ? [...READ_TOOLS, ...WRITE_TOOLS] : READ_TOOLS).map((tool) => ({
-    type: "function" as const,
-    name: tool.name,
-    description: tool.description,
-    parameters: tool.inputSchema as Record<string, unknown>,
-  }));
-
-/** A tool result flattened to the single string a function output carries. */
-export const resultText = (result: ToolResult) =>
-  result.content.map((part) => part.text).join("\n");

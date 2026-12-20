@@ -55,13 +55,7 @@ export default function RootLayout({
               data-landmark-index onto header/nav/main/footer before React
               hydrates. The suppression below applies only to the element it
               sits on, so it covers exactly those wrappers, nothing inside. */}
-          {/* `relative` so a page can fill exactly the space between the
-              header and the footer by positioning against this box. The
-              chat does; see .chat-page. It changes nothing else, because
-              every absolutely positioned thing in the app already sits in
-              a positioned parent of its own (.tag, .city-map, .map-stage,
-              .skill-node), and `fixed` ignores a relative ancestor. */}
-          <main className="relative flex-1" suppressHydrationWarning>
+          <main className="flex-1" suppressHydrationWarning>
             {children}
           </main>
           <footer

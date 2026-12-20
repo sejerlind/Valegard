@@ -28,10 +28,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. Node 20 or newer. Use
-**http://127.0.0.1:3000** instead if you want to sign in with ChatGPT on
-[The Archive](#the-archive-chat-on-your-own-chatgpt-plan) — that flow accepts
-no other host.
+Open http://localhost:3000. Node 20 or newer.
 
 One step more per clone, so the push guard is in place:
 
@@ -55,9 +52,7 @@ server only: the OAuth helper functions refuse any caller that cannot present
 it, which is what keeps them closed to anyone else holding the publishable
 key. Set it on Vercel too — see
 [`2026-12-20_oauth_server_secret.sql`](supabase/migrations/2026-12-20_oauth_server_secret.sql)
-for how to generate and arm one. Two optional ones for The Archive are in
-[`.env.example`](.env.example); without them the chat registers its own
-ChatGPT client and keeps credentials under your home directory.
+for how to generate and arm one.
 
 If Supabase is unreachable or a column is missing, the board falls back to the
 bundled postings in `src/data/fallback-jobs.ts` and says so on the page — it
@@ -141,86 +136,6 @@ Detail in [`mcp/README.md`](mcp/README.md).
 
 There is also a local server in [`mcp/`](mcp) that runs on your own machine,
 useful offline or against a dev database.
-
-## The Archive: chat on your own ChatGPT plan
-
-`/chat` is a chat window grounded in the player handout and the map. Valegard
-holds **no OpenAI API key and pays for nothing**: each person signs in with
-their own ChatGPT account, and every answer is billed to that account's plan.
-Someone who has not connected one simply has no chat.
-
-This is OpenAI's **Sign in with ChatGPT** token sharing, documented at
-[developers.openai.com/siwc/token-sharing-open-source][siwc]. The sign-in gives
-the site an identity and permission to make Responses API calls on that plan.
-It gives it no access to anyone's ChatGPT conversations and no API key.
-
-[siwc]: https://developers.openai.com/siwc/token-sharing-open-source
-
-### What it runs on, and what it does not
-
-The flow is written for open-source and locally hosted apps, and that shows in
-one hard requirement: without a client registered with OpenAI, the only
-callback it accepts is an **HTTP loopback on `127.0.0.1`**. So the chat works
-when you run the site on your own machine, and the sign-in cannot complete on
-`valegard.vercel.app` as things stand. Two things are needed to change that:
-
-1. A registered client id. Paid and remotely hosted apps go through the
-   [interest form](https://openai.com/form/sign-in-with-chatgpt-interest/);
-   approved ones register a callback at
-   [platform.openai.com/oauth-apps](https://platform.openai.com/oauth-apps) and
-   get an `oaiapp_...` id to put in `VALEGARD_CHATGPT_CLIENT_ID`.
-2. A credential store that survives a lambda. The current one is a file, and
-   `src/lib/chatgpt-store.ts` says what a database-backed one would look like —
-   the same shape the `oauth_tokens` table already uses.
-
-Until both exist, the page says so rather than offering a button that cannot
-work.
-
-### Using it locally
-
-Open the site at **`http://127.0.0.1:3000`**, not `localhost:3000` — OpenAI
-treats them as different hosts, and so does the browser's cookie jar. Then
-sign in to Valegard as usual, open **The Archive**, and choose *Continue with
-ChatGPT*. The first sign-in registers a client with OpenAI and keeps the id it
-is given; later ones reuse it.
-
-Tokens land in `~/.valegard/chatgpt.json`, owner-only, one record per Valegard
-account. Override the path with `VALEGARD_CHATGPT_STORE`. Nothing in that file
-reaches the browser: the page posts a conversation to `/api/chat` and reads
-back a stream of text, and the access token stays in the server process.
-
-*Disconnect ChatGPT* hands the refresh token back to OpenAI and then forgets
-it. If OpenAI does not confirm the revocation the page says so, because the
-grant may still be live — ChatGPT Settings → Connected apps is the backstop.
-
-### It can use the board
-
-The Archive has the same tools as the MCP connector, from the same place —
-[`src/lib/board-tools.ts`](src/lib/board-tools.ts), which both the chat and
-`/api/mcp` import, so the two cannot drift apart. It can list postings, read
-one in full, and name the rings; an admin also gets `create_job`,
-`update_job` and `set_job_visibility`.
-
-Every tool call is made with **the asking person's own Supabase token**, not
-the site's and not the model's. So a player sees what a player sees, the
-writing tools are not offered to them, and row level security would refuse
-the write even if they were. The ChatGPT credential pays for the thinking
-and touches nothing in the database.
-
-The page names each lookup as it happens, so a pause has a reason on it.
-
-### What it will and will not answer
-
-The model is told that `src/data/world.ts` is the whole of the setting and that
-anything beyond it is the DM's call, for the reason that file's own comment
-gives: a model asked about a fantasy city it does not know will invent
-something plausible, and a player cannot tell the difference. Rules questions
-are answered as rules questions. The page says, every time, that answers are
-not canon.
-
-Usage limits are the account's own. On ChatGPT Plus the five-hour limit is
-shared across every app including ChatGPT itself, so a heavy session here eats
-into the same allowance; Pro accounts are not capped that way.
 
 ## Supabase
 
@@ -542,17 +457,10 @@ src/app/
   world/                Setting, districts, interactive map
   religions/            The seven faiths
   admin/                Sign-in, the posting editor and /admin/crafting
-  chat/                 The Archive, on the reader's own ChatGPT plan
-  api/chat/             One chat turn, streamed back as SSE
-  api/chatgpt/          Sign in with ChatGPT: start, callback, session, models
   api/mcp/              Remote MCP endpoint
   oauth/                OAuth server: register, authorize, token
   .well-known/          OAuth discovery documents
 src/components/
-  ChatPanel.tsx         The Archive's conversation and composer
-  Markdown.tsx          Renders an answer without ever emitting HTML
-  ChatSession.tsx       Who is answering, and the way out
-  ChatGptConnect.tsx    The Sign in with ChatGPT button
   JobTag.tsx            A single pinned cargo tag
   JobBoard.tsx          Filters and search
   CityMap.tsx           Map hotspots, tooltips, expand view
@@ -568,11 +476,7 @@ src/lib/
   job-log-server.ts     Loading a record and the DM's view, server only
   skills.ts             Tree types and node states, safe on the client
   skills-server.ts      Loading a tree and the DM's view, server only
-  chatgpt.ts            Sign in with ChatGPT: the protocol
-  chatgpt-store.ts      Where a person's ChatGPT credential lives
-  chatgpt-responses.ts  Inference on their plan, and OpenAI's error codes
-  chatgpt-instructions.ts  What the model is told before anyone asks
-  board-tools.ts        The board's tools, shared by /chat and /api/mcp
+  board-tools.ts        The board's tools, used by /api/mcp
   oauth.ts              OAuth server helpers
   mcp-admin.ts          Who may read and post over MCP
   supabase/             Session-aware clients, server and browser
