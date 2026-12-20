@@ -1796,3 +1796,9 @@ select.admin-input option {
   background: rgba(216, 191, 141, 0.12);
   box-shadow: inset 3px 0 0 #d8bf8d;
 }
+
+/* A jump chip that leaves the page, rather than scrolling down it. */
+.toc-chip-away {
+  border-style: dashed;
+  color: #d8bf8d;
+}

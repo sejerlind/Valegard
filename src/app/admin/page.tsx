@@ -101,8 +101,11 @@ export default async function AdminPage() {
         <a href="#tree" className="toc-chip">
           The tree
         </a>
-        <Link href="/admin/crafting" className="toc-chip">
-          Crafting →
+        <Link href="/admin/crafting" className="toc-chip toc-chip-away">
+          Crafting
+          <span aria-hidden="true" className="ml-2 opacity-60">
+            &rarr;
+          </span>
         </Link>
       </nav>
 

@@ -187,8 +187,10 @@ lets a party name itself.
 
 ### Crafting: resources and recipes
 
-`/admin/crafting` holds what used to be `03 Resources`, `04 Recipes & Items`
-and `04b Recipe Ingredients` in the campaign workbook: 180 resources, 411
+`/admin/crafting` — reached from **Crafting** in the header, beside
+**Workshop**, and from the jump links on the admin board — holds what used to
+be `03 Resources`, `04 Recipes & Items` and `04b Recipe Ingredients` in the
+campaign workbook: 180 resources, 411
 recipes and the 1,050 ingredient lines between them. Search, filter by
 profession or tier, edit in place, add and delete.
 
