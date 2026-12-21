@@ -619,66 +619,255 @@ html {
   outline-offset: 2px;
 }
 
-.map-card {
-  position: absolute;
-  z-index: 5;
-  min-width: 12rem;
-  max-width: 17rem;
-  padding: 0.7rem 0.9rem;
-  pointer-events: none;
-  background: rgba(14, 9, 5, 0.94);
-  border: 1px solid rgba(196, 171, 126, 0.45);
-  border-radius: 2px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
-}
-
 /* Keep the card inside the image near the edges. */
-.map-card[data-flip-x="right"] {
-  transform: translate(-10%, 0);
+
+/*
+ * A named pin draws its own label, for art that no longer has the names
+ * painted on. It must come after the percentage boxes above, which carry
+ * the same specificity: here the text sizes the box, not the other way
+ * round, so a long name is covered and a short one is not a wide target.
+ */
+/*
+ * THE MARKER CHIP
+ *
+ * One definition for both maps. The admin pin and the label a player sees
+ * are the same object from two sides, and styled apart they drifted; both
+ * selectors here means a change to the look cannot reach one map and miss
+ * the other.
+ */
+.map-pin[data-named="true"],
+.map-admin-pin {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  width: auto;
+  height: auto;
+  padding: 0.15rem 0.4rem;
+  white-space: nowrap;
+  background: rgba(14, 9, 5, 0.72);
+  border: 1px solid rgba(196, 171, 126, 0.35);
+  border-radius: 2px;
+  box-shadow: none;
 }
 
-.map-card[data-flip-y="above"] {
-  margin-top: -1.2rem;
-  transform: translate(-10%, -100%);
+.map-pin[data-named="true"]:hover,
+.map-pin[data-named="true"][data-active="true"] {
+  z-index: 7;
+  background: rgba(40, 26, 12, 0.95);
+  border-color: #e9d4a6;
+  box-shadow: 0 0 18px rgba(233, 212, 166, 0.25);
 }
 
-.map-card[data-flip-x="left"][data-flip-y="above"] {
-  transform: translate(-90%, -100%);
+.map-pin-dot,
+.map-admin-dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #c9a861;
 }
 
-.map-card[data-flip-x="left"][data-flip-y="below"] {
-  transform: translate(-90%, 1.2rem);
+.map-pin[data-kind="district"] .map-pin-dot,
+.map-admin-pin[data-kind="district"] .map-admin-dot {
+  background: #f0dcb0;
 }
 
-.map-card[data-flip-x="right"][data-flip-y="below"] {
-  transform: translate(-10%, 1.2rem);
+.map-pin[data-kind="gate"] .map-pin-dot,
+.map-admin-pin[data-kind="gate"] .map-admin-dot {
+  background: #8d7a59;
 }
 
-.map-card-name {
+/* The dot grows with the name, so the step is legible even on a chip
+   whose name is one short word. */
+.map-pin[data-size="small"] .map-pin-dot,
+.map-admin-pin[data-size="small"] .map-admin-dot {
+  width: 5px;
+  height: 5px;
+}
+
+.map-pin[data-size="large"] .map-pin-dot,
+.map-admin-pin[data-size="large"] .map-admin-dot {
+  width: 9px;
+  height: 9px;
+}
+
+/*
+ * Pointing at a place has to be readable whatever size it rests at. The
+ * size setting is about how loud a name is on the map at rest; a small
+ * one can fall to four pixels on a narrow screen, which was fine when a
+ * card did the reading and is not now that the label is all there is. So
+ * hover lifts it to a floor and keeps the relative weight above that.
+ */
+.map-pin[data-named="true"]:hover .map-pin-label,
+.map-pin[data-named="true"][data-active="true"] .map-pin-label {
+  font-size: max(0.78rem, clamp(0.38rem, 0.62vw, 0.68rem));
+  color: #fff3d6;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 14px rgba(233, 212, 166, 0.65);
+}
+
+.map-pin[data-named="true"][data-size="small"]:hover .map-pin-label,
+.map-pin[data-named="true"][data-size="small"][data-active="true"]
+  .map-pin-label {
+  font-size: max(0.68rem, clamp(0.26rem, 0.42vw, 0.46rem));
+}
+
+.map-pin[data-named="true"][data-size="large"]:hover .map-pin-label,
+.map-pin[data-named="true"][data-size="large"][data-active="true"]
+  .map-pin-label {
+  font-size: max(0.95rem, clamp(0.56rem, 1.08vw, 1.18rem));
+}
+
+/*
+ * Sized in vw because the map is sized off the viewport too, so the names
+ * hold their proportion to the city as the image scales. Clamped at both
+ * ends: legible on a phone, not enormous on a 27-inch screen.
+ */
+.map-pin-label {
+  display: block;
   font-family: var(--font-display), Georgia, serif;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: #e9d4a6;
-}
-
-.map-card-note {
-  margin-top: 0.2rem;
-  font-family: var(--font-serif), Georgia, serif;
-  font-size: 0.95rem;
-  color: #c4ab7e;
-}
-
-.map-card-kind {
-  margin-top: 0.45rem;
-  font-family: var(--font-display), Georgia, serif;
-  font-size: 0.5rem;
+  font-size: clamp(0.38rem, 0.62vw, 0.68rem);
   font-weight: 600;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
-  color: #7d6a4d;
+  white-space: nowrap;
+  color: #e2cb9c;
+  text-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.95),
+    0 0 6px rgba(0, 0, 0, 0.8);
+  transition:
+    color 160ms ease,
+    text-shadow 160ms ease;
 }
+
+/* The parenthetical, under the name and quieter, as the art had it. */
+.map-pin-note {
+  display: block;
+  margin-top: 0.1em;
+  font-size: 0.82em;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-style: italic;
+  color: #c7b088;
+}
+
+/*
+ * Size is the DM's, not the kind's: it used to be that a district was
+ * drawn large because it was a district, which left no way to give one
+ * landmark more weight than another. The backfill in
+ * 2026-12-21_map_marker_size.sql starts the districts at large, so the
+ * map looks the same until somebody decides otherwise.
+ */
+/*
+ * The three steps are roughly 0.7x, 1x and 1.5x the base. They were much
+ * closer together at first and the setting looked broken: at these sizes
+ * a step of a pixel and a half is invisible against a busy map, so the
+ * spread has to be wide enough to read at a glance or there is no point
+ * offering the choice.
+ */
+.map-pin[data-named="true"][data-size="small"] .map-pin-label {
+  font-size: clamp(0.26rem, 0.42vw, 0.46rem);
+  letter-spacing: 0.1em;
+  color: #c0a87e;
+}
+
+.map-pin[data-named="true"][data-size="large"] .map-pin-label {
+  font-size: clamp(0.56rem, 1.08vw, 1.18rem);
+  letter-spacing: 0.14em;
+  color: #f4e2ba;
+}
+
+/* ---------------------------------------------------------------- *
+ * Placing markers (admin)                                           *
+ * ---------------------------------------------------------------- */
+
+.map-admin[data-placing="true"] {
+  cursor: crosshair;
+}
+
+/* In placing mode the whole image places a marker, so the existing ones
+   must not swallow the click. */
+.map-admin[data-placing="true"] .map-admin-pin {
+  pointer-events: none;
+}
+
+.map-admin-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.15rem 0.4rem;
+  white-space: nowrap;
+  background: rgba(14, 9, 5, 0.72);
+  border: 1px solid rgba(196, 171, 126, 0.35);
+  border-radius: 2px;
+  cursor: grab;
+  /* Without this a drag on a touch screen scrolls the page instead. */
+  touch-action: none;
+}
+
+.map-admin-pin[data-dragging="true"] {
+  z-index: 8;
+  cursor: grabbing;
+  border-color: #e9d4a6;
+}
+
+.map-admin-pin[data-selected="true"] {
+  z-index: 7;
+  background: rgba(40, 26, 12, 0.95);
+  border-color: #e9d4a6;
+}
+
+.map-admin-pin[data-hidden="true"] {
+  opacity: 0.6;
+  border-style: dashed;
+}
+
+/*
+ * Which places are named on the map and which wait to be pointed at. The
+ * admin always shows every name — it has to, or the DM could not find a
+ * marker to click — so the setting needs a mark of its own, or it is
+ * invisible here and only shows up on a player's screen.
+ */
+.map-admin-pin[data-label="always"] {
+  border-color: rgba(233, 212, 166, 0.75);
+  box-shadow: inset 0 -2px 0 0 rgba(201, 168, 97, 0.9);
+}
+
+.map-admin-pin:focus-visible {
+  outline: 2px solid #e9d4a6;
+  outline-offset: 2px;
+}
+
+
+
+
+.map-admin-name {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.55rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #e2cb9c;
+}
+
+/* The admin pins echo the size the players will see, so the DM is
+   choosing against the real thing rather than against a word. */
+.map-admin-pin[data-size="small"] .map-admin-name {
+  font-size: 0.4rem;
+  color: #c0a87e;
+}
+
+.map-admin-pin[data-size="large"] .map-admin-name {
+  font-size: 0.85rem;
+  letter-spacing: 0.14em;
+  color: #f4e2ba;
+}
+
+
 
 /* Brief highlight on the list entry a pin jumps to. */
 .entry-flash {

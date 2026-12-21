@@ -3,7 +3,20 @@
  *   - the player handout "What You Need to Know Before Making Your Character"
  *   - the labels printed on the city map (public/valegard-map-v2.webp)
  * Do not add lore that is not in one of those.
+ *
+ * The places on the map used to live here as the source of truth. They are
+ * rows in public.map_markers now, so the DM can add one from the website;
+ * what is left at the bottom of this file is the fallback for a site whose
+ * migration has not been run.
  */
+
+import type {
+  MapMarker,
+  MarkerKind,
+  MarkerLabel,
+  MarkerSize,
+} from "@/lib/map-markers";
+import { slugify } from "@/lib/slug";
 
 export const WORLD_MOTTO = "Our Last Horizon";
 
@@ -45,98 +58,92 @@ export const UNKNOWN = {
   ],
 };
 
-/** Where a label sits on the map, as a percentage of the image. */
-export type MapPoint = { x: number; y: number };
+/* ------------------------------------------------------------------ *
+ * The map                                                             *
+ * ------------------------------------------------------------------ */
 
-export type District = {
-  name: string;
-  tags: string[];
-  map: MapPoint;
+/**
+ * The art the markers are placed on.
+ *
+ * Whether the map draws names over it is not decided here any more: it is
+ * the draw_names row in public.map_settings, which the DM switches from
+ * /admin/map. Replace this file with a nameless export and throw that
+ * switch, and every "named on the map" marker appears.
+ */
+export const MAP_ART = {
+  src: "/valegard-map-v2.webp",
+  width: 1536,
+  height: 1024,
 };
 
-/** District names and their taglines, exactly as printed on the map. */
-export const DISTRICTS: District[] = [
-  {
-    name: "The Heights",
-    tags: ["Government", "Nobility", "Temples"],
-    map: { x: 53.5, y: 29.8 },
-  },
-  {
-    name: "The Scholar's Quarter",
-    tags: ["Learning", "Research", "Archives"],
-    map: { x: 31.0, y: 36.8 },
-  },
-  {
-    name: "The Market Quarter",
-    tags: ["Trade", "Food", "People"],
-    map: { x: 43.2, y: 46.6 },
-  },
-  {
-    name: "The Foundries",
-    tags: ["Industry", "Craft", "Production"],
-    map: { x: 21.0, y: 51.6 },
-  },
-  {
-    name: "The Warrens",
-    tags: ["Homes", "People", "Opportunity"],
-    map: { x: 68.9, y: 47.5 },
-  },
-  {
-    name: "The Expedition Quarter",
-    tags: ["Preparation", "Departure", "Discovery"],
-    map: { x: 71.9, y: 68.4 },
-  },
+/**
+ * The map as it was before the markers moved into Postgres, kept as the
+ * fallback for a deploy that lands before the migration has been run. It
+ * is not the source of truth any more: public.map_markers is, and these
+ * same rows are seeded there by 2026-12-21_map_markers.sql.
+ *
+ * Nothing here is secret — every one of these names is printed on the map
+ * itself. A place the party has not found yet is added by the DM from
+ * /admin/map and lives only in the database.
+ */
+export const FALLBACK_MARKERS: MapMarker[] = [
+  m("The Heights", "Government · Nobility · Temples", "district", 53.5, 29.8, "always", 10),
+  m("The Scholar's Quarter", "Learning · Research · Archives", "district", 31.0, 36.8, "always", 20),
+  m("The Market Quarter", "Trade · Food · People", "district", 43.2, 46.6, "always", 30),
+  m("The Foundries", "Industry · Craft · Production", "district", 21.0, 51.6, "always", 40),
+  m("The Warrens", "Homes · People · Opportunity", "district", 68.9, 47.5, "always", 50),
+  m("The Expedition Quarter", "Preparation · Departure · Discovery", "district", 71.9, 68.4, "always", 60),
+
+  m("The High Spire", "Grand Temple", "landmark", 46.0, 12.7, "hover", 100),
+  m("The Citadel", "City Hall", "landmark", 64.3, 17.6, "hover", 110),
+  m("The Grand Library", "", "landmark", 23.6, 23.5, "hover", 120),
+  m("The Gilded Stage", "Theatre", "landmark", 71.4, 28.0, "hover", 130),
+  m("The Collegium of Valegard", "", "landmark", 37.3, 28.8, "hover", 140),
+  m("Museum of the Old World", "", "landmark", 18.7, 31.4, "hover", 150),
+  m("The Scholar's Rest", "Tavern", "landmark", 42.0, 36.1, "hover", 160),
+  m("The Rooftop Commons", "", "landmark", 74.6, 42.0, "hover", 170),
+  m("The Emberworks", "Smelters", "landmark", 18.6, 42.9, "hover", 180),
+  m("The Great Market", "", "landmark", 44.7, 51.0, "hover", 190),
+  m("The Foundry Bell", "", "landmark", 18.8, 57.8, "hover", 200),
+  m("The Night Market", "", "landmark", 45.6, 60.3, "hover", 210),
+  m("The Lantern Cellar", "Performance", "landmark", 76.6, 60.7, "hover", 220),
+  m("The Heartwell", "Hospital", "landmark", 55.3, 61.4, "hover", 230),
+  m("The Fighting Pits", "", "landmark", 30.9, 63.5, "hover", 240),
+  m("The Skyworks", "Airship Repairs", "landmark", 89.3, 67.0, "hover", 250),
+  m("Saint Varis", "Temple", "landmark", 49.3, 69.9, "hover", 260),
+  m("The Deep Yards", "Warehouses", "landmark", 20.3, 70.3, "hover", 270),
+  m("The Wall of Names", "Memorial", "landmark", 58.7, 71.0, "hover", 280),
+  m("The Airship Docks", "", "landmark", 88.4, 74.9, "hover", 290),
+  m("The Expedition Hall", "", "landmark", 68.0, 75.4, "hover", 300),
+
+  m("The Dawn Gate", "Main Gate", "gate", 49.0, 95.8, "hover", 400),
+  m("The East Gate", "Expeditions", "gate", 95.7, 46.7, "hover", 410),
+  m("North Gate", "Restricted Access", "gate", 56.7, 3.0, "hover", 420),
 ];
 
-export type Landmark = {
-  name: string;
-  /** The parenthetical the map prints beneath the name, where it has one. */
-  note?: string;
-  map: MapPoint;
-};
-
-/** Labelled locations on the map, roughly north to south. */
-export const LANDMARKS: Landmark[] = [
-  { name: "The High Spire", note: "Grand Temple", map: { x: 46.0, y: 12.7 } },
-  { name: "The Citadel", note: "City Hall", map: { x: 64.3, y: 17.6 } },
-  { name: "The Grand Library", map: { x: 23.6, y: 23.5 } },
-  { name: "The Gilded Stage", note: "Theatre", map: { x: 71.4, y: 28.0 } },
-  { name: "The Collegium of Valegard", map: { x: 37.3, y: 28.8 } },
-  { name: "Museum of the Old World", map: { x: 18.7, y: 31.4 } },
-  { name: "The Scholar's Rest", note: "Tavern", map: { x: 42.0, y: 36.1 } },
-  { name: "The Rooftop Commons", map: { x: 74.6, y: 42.0 } },
-  { name: "The Emberworks", note: "Smelters", map: { x: 18.6, y: 42.9 } },
-  { name: "The Great Market", map: { x: 44.7, y: 51.0 } },
-  { name: "The Foundry Bell", map: { x: 18.8, y: 57.8 } },
-  { name: "The Night Market", map: { x: 45.6, y: 60.3 } },
-  {
-    name: "The Lantern Cellar",
-    note: "Performance",
-    map: { x: 76.6, y: 60.7 },
-  },
-  { name: "The Heartwell", note: "Hospital", map: { x: 55.3, y: 61.4 } },
-  { name: "The Fighting Pits", map: { x: 30.9, y: 63.5 } },
-  {
-    name: "The Skyworks",
-    note: "Airship Repairs",
-    map: { x: 89.3, y: 67.0 },
-  },
-  { name: "Saint Varis", note: "Temple", map: { x: 49.3, y: 69.9 } },
-  { name: "The Deep Yards", note: "Warehouses", map: { x: 20.3, y: 70.3 } },
-  { name: "The Wall of Names", note: "Memorial", map: { x: 58.7, y: 71.0 } },
-  { name: "The Airship Docks", map: { x: 88.4, y: 74.9 } },
-  { name: "The Expedition Hall", map: { x: 68.0, y: 75.4 } },
-];
-
-export type Gate = {
-  name: string;
-  note: string;
-  map: MapPoint;
-};
-
-/** The three gates named on the map. */
-export const GATES: Gate[] = [
-  { name: "The Dawn Gate", note: "Main Gate", map: { x: 49.0, y: 95.8 } },
-  { name: "The East Gate", note: "Expeditions", map: { x: 95.7, y: 46.7 } },
-  { name: "North Gate", note: "Restricted Access", map: { x: 56.7, y: 3.0 } },
-];
+/** The id is the slug here rather than a uuid: these rows have no database
+ *  row to be identified by, and the page keys and anchors off the slug. */
+function m(
+  name: string,
+  note: string,
+  kind: MarkerKind,
+  x: number,
+  y: number,
+  label: MarkerLabel,
+  sort_order: number,
+): MapMarker {
+  return {
+    id: slugify(name),
+    name,
+    note,
+    kind,
+    x,
+    y,
+    label,
+    /* Matches the backfill in 2026-12-21_map_marker_size.sql: the
+       districts carried the map before sizes were the DM's to set. */
+    size: (kind === "district" ? "large" : "medium") as MarkerSize,
+    is_visible: true,
+    sort_order,
+  };
+}
