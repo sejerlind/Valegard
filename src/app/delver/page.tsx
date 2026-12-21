@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { JobTag } from "@/components/JobTag";
 import { CharacterForm } from "@/components/CharacterForm";
+import { RecipeBook } from "@/components/RecipeBook";
 import { ServiceRecord } from "@/components/ServiceRecord";
 import { SkillTree } from "@/components/SkillTree";
+import { getSharedRecipes } from "@/lib/crafting-server";
 import {
   getJoinedJobs,
   getMyCharacter,
@@ -21,12 +23,13 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function DelverPage() {
-  const [user, joined, character, skills, record] = await Promise.all([
+  const [user, joined, character, skills, record, recipes] = await Promise.all([
     getUser(),
     getJoinedJobs(),
     getMyCharacter(),
     getMySkills(),
     getMyRecord(),
+    getSharedRecipes(),
   ]);
   const names = await getPartyNames(joined);
 
@@ -61,6 +64,19 @@ export default async function DelverPage() {
           levels are set by the DM by hand and open the branches behind them.
         </p>
         <SkillTree state={skills} />
+      </section>
+
+      <section className="mb-14">
+        <h2 className="display-caps mb-2 text-[0.65rem] text-[#9a8a6a]">
+          Your recipe book
+        </h2>
+        <p className="mb-6 font-serif text-[#8d7a59]">
+          What the DM has written out for you. A recipe comes with the
+          materials it takes, what they cost and the DC it is crafted
+          against; everything else in the workshop&rsquo;s ledgers stays
+          behind the counter until it is shared.
+        </p>
+        <RecipeBook data={recipes} />
       </section>
 
       <section>

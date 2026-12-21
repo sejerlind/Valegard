@@ -24,10 +24,12 @@
 --   cannot, because there is nothing to forget to update. Base XP is the
 --   same story: 01 Rules says Recipe Tier x 5, so it is a generated column.
 --
--- DM ONLY, FOR NOW
---   Nothing here is readable by a player. Opening it up means gating it on
---   the Knowledge tab — an unidentified resource must not show its true
---   name — and that is its own piece of work.
+-- DM ONLY, UNTIL SHARED
+--   Nothing here is readable by a player as this file leaves it.
+--   2026-12-20_recipe_visibility.sql adds the one way out: the DM names
+--   the players who may see a recipe, or opens it to the whole party, and
+--   its ingredients and their materials follow it out. Run that file too,
+--   or the crafting pages stay the DM's alone.
 
 -- ---------------------------------------------------------------------------
 -- Keeping updated_at honest
@@ -190,10 +192,14 @@ comment on view public.recipe_costs is
 -- ---------------------------------------------------------------------------
 -- Who may read and write
 --
--- The DM alone, for now. These are the campaign's working notes: a player
--- reading the resource table would learn the true name and value of things
--- their character has never identified, which 01 Rules makes a thing to be
--- earned. Opening a knowledge-gated view of it to players comes later.
+-- The DM alone. These are the campaign's working notes: a player reading
+-- the resource table would learn the true name and value of things their
+-- character has never identified, which 01 Rules makes a thing to be
+-- earned.
+--
+-- 2026-12-20_recipe_visibility.sql adds policies beside these three, for
+-- the recipes the DM has chosen to share. Permissive policies are ORed,
+-- so these keep giving the DM everything.
 -- ---------------------------------------------------------------------------
 
 drop policy if exists "Resources are the DM's" on public.resources;
