@@ -1618,6 +1618,114 @@ select.admin-input option {
 }
 
 /* ---------------------------------------------------------------- *
+ * A shared recipe, on the delver's own page                          *
+ * ---------------------------------------------------------------- */
+
+.recipe-card {
+  padding: 1.1rem 1.25rem 1.25rem;
+  border: 1px solid rgba(196, 171, 126, 0.22);
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.recipe-card-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.recipe-card-title {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: #e9d4a6;
+}
+
+.recipe-card-tier {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #8d7a59;
+  white-space: nowrap;
+}
+
+.recipe-card-line {
+  margin-top: 0.3rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.52rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #9a8a6a;
+}
+
+.recipe-card-effect {
+  margin-top: 0.7rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  color: #b4a382;
+}
+
+.recipe-card-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.1rem;
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(196, 171, 126, 0.12);
+}
+
+.recipe-card-facts dt {
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.45rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #7d6a4d;
+}
+
+.recipe-card-facts dd {
+  margin-top: 0.15rem;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.95rem;
+  color: #c4ab7e;
+}
+
+.recipe-card-lines {
+  margin-top: 0.9rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid rgba(196, 171, 126, 0.12);
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.92rem;
+  color: #c4ab7e;
+}
+
+.recipe-card-lines li + li {
+  margin-top: 0.2rem;
+}
+
+.recipe-card-qty {
+  color: #e2cb9c;
+}
+
+.recipe-card-dim {
+  color: #7d6a4d;
+}
+
+.recipe-card-where {
+  margin-top: 0.8rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.5rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #8d7a59;
+}
+
+/* ---------------------------------------------------------------- *
  * Data tables (crafting admin)                                      *
  * ---------------------------------------------------------------- */
 
@@ -1665,13 +1773,13 @@ select.admin-input option {
   padding: 0.55rem 0.9rem;
 }
 
-/* ID · name · profession · tier · ingredients · cost · sells · DC · actions */
+/* ID · name · profession · tier · ingredients · cost · sells · DC · seen · actions */
 .data-table-recipes .data-head,
 .data-table-recipes .data-row {
   grid-template-columns:
-    5rem minmax(8rem, 1.3fr) 6rem 2.5rem minmax(9rem, 1.6fr)
-    4.5rem 4.5rem 2.5rem 8rem;
-  min-width: 57rem;
+    5rem minmax(8rem, 1.3fr) 6rem 2.5rem minmax(9rem, 1.4fr)
+    4.5rem 4.5rem 2.5rem 5.5rem 12rem;
+  min-width: 66rem;
 }
 
 .data-head {
@@ -1740,6 +1848,40 @@ select.admin-input option {
   color: #1b120a;
   background: #b99f71;
   border-radius: 2px;
+}
+
+/*
+ * Who can see a recipe, at a glance. Hidden is the resting state and is
+ * drawn as quietly as possible; the two that let a player in are the ones
+ * worth catching an eye as the DM scrolls.
+ */
+.data-seen {
+  display: inline-block;
+  padding: 0.08rem 0.4rem;
+  font-family: var(--font-display), Georgia, serif;
+  font-size: 0.46rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  white-space: nowrap;
+}
+
+.data-seen-hidden {
+  color: #7d6a4d;
+  border-color: rgba(196, 171, 126, 0.2);
+}
+
+.data-seen-shared {
+  color: #e2cb9c;
+  border-color: rgba(216, 191, 141, 0.5);
+}
+
+.data-seen-everyone {
+  color: #1b120a;
+  background: #b99f71;
+  border-color: #b99f71;
 }
 
 .data-action {

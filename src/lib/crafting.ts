@@ -46,10 +46,12 @@ export type Recipe = {
   output_resource_id: string | null;
   /** Recipe tier × 5, generated in the database. Never written from here. */
   base_xp: number;
+  /** The DM's whole-party switch. See recipe_viewers for the named few. */
+  shared_with_all: boolean;
 };
 
 export const RECIPE_SELECT =
-  "id, name, profession, tier, sale_value, category, effect, known, required_facility, required_site, weight, notes, output_resource_id, base_xp";
+  "id, name, profession, tier, sale_value, category, effect, known, required_facility, required_site, weight, notes, output_resource_id, base_xp, shared_with_all";
 
 export type Ingredient = {
   recipe_id: string;
@@ -73,6 +75,21 @@ export type RecipeCost = {
 export const COST_SELECT =
   "recipe_id, ingredient_value, highest_material_tier, craft_requirement, ingredient_summary, ingredient_count";
 
+/** One player the DM has shown one recipe to. */
+export type RecipeViewer = {
+  recipe_id: string;
+  user_id: string;
+};
+
+export const VIEWER_SELECT = "recipe_id, user_id";
+
+/** An account the DM may share a recipe with, as admin_delvers() lists it. */
+export type CraftingPlayer = {
+  user_id: string;
+  email: string;
+  character_name: string | null;
+};
+
 /** Everything the crafting screens are drawn from. */
 export type CraftingData = {
   resources: Resource[];
@@ -81,6 +98,10 @@ export type CraftingData = {
   costs: RecipeCost[];
   /** Profession key to its display title, from skill_branches. */
   professions: { key: string; title: string }[];
+  /** Who has been shown what. The DM gets every row; a player their own. */
+  viewers: RecipeViewer[];
+  /** Every account, for the DM's picker. Empty for a player. */
+  players: CraftingPlayer[];
 };
 
 /* ------------------------------------------------------------------ *
@@ -105,6 +126,48 @@ export function lb(weight: number | null): string {
  */
 export function craftDc(craftRequirement: number): number {
   return 8 + craftRequirement;
+}
+
+/* ------------------------------------------------------------------ *
+ * Who can see a recipe
+ *
+ * Two things decide it, and the database checks both: the whole-party
+ * switch on the recipe, and the rows in recipe_viewers naming players one
+ * at a time. Neither is the default, and the default is the DM alone.
+ * ------------------------------------------------------------------ */
+
+export type RecipeVisibility = "hidden" | "shared" | "everyone";
+
+export function recipeVisibility(
+  recipe: Recipe,
+  viewers: string[] | undefined,
+): RecipeVisibility {
+  if (recipe.shared_with_all) return "everyone";
+  return viewers && viewers.length > 0 ? "shared" : "hidden";
+}
+
+/** "Hidden", "Everyone", "2 players" — what the DM's table shows. */
+export function describeVisibility(
+  recipe: Recipe,
+  viewers: string[] | undefined,
+): string {
+  switch (recipeVisibility(recipe, viewers)) {
+    case "everyone":
+      return "Everyone";
+    case "shared":
+      return `${viewers?.length} ${viewers?.length === 1 ? "player" : "players"}`;
+    default:
+      return "Hidden";
+  }
+}
+
+/**
+ * A player by character name where they have given one, and by the part
+ * of their address before the @ where they have not — the same fallback
+ * the party lists use, so one account reads the same everywhere.
+ */
+export function playerLabel(player: CraftingPlayer): string {
+  return player.character_name?.trim() || player.email.split("@")[0];
 }
 
 /* ------------------------------------------------------------------ *
@@ -158,11 +221,14 @@ export type CraftingIndex = {
   professionTitles: Record<string, string>;
   /** Recipes that use a given resource, for the "where is this used" count. */
   usedBy: Map<string, number>;
+  /** Account ids the DM has named as viewers of a recipe. */
+  viewersByRecipe: Map<string, string[]>;
 };
 
 export function indexCrafting(data: CraftingData): CraftingIndex {
   const ingredientsByRecipe = new Map<string, Ingredient[]>();
   const usedBy = new Map<string, number>();
+  const viewersByRecipe = new Map<string, string[]>();
 
   for (const ingredient of data.ingredients) {
     const bucket = ingredientsByRecipe.get(ingredient.recipe_id);
@@ -176,6 +242,12 @@ export function indexCrafting(data: CraftingData): CraftingIndex {
     bucket.sort((a, b) => a.slot - b.slot);
   }
 
+  for (const viewer of data.viewers) {
+    const bucket = viewersByRecipe.get(viewer.recipe_id);
+    if (bucket) bucket.push(viewer.user_id);
+    else viewersByRecipe.set(viewer.recipe_id, [viewer.user_id]);
+  }
+
   return {
     resourceById: new Map(data.resources.map((r) => [r.id, r])),
     costByRecipe: new Map(data.costs.map((c) => [c.recipe_id, c])),
@@ -184,6 +256,7 @@ export function indexCrafting(data: CraftingData): CraftingIndex {
       data.professions.map((p) => [p.key, p.title]),
     ),
     usedBy,
+    viewersByRecipe,
   };
 }
 

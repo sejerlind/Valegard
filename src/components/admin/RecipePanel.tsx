@@ -1,13 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { RecipeSharing } from "@/components/admin/RecipeSharing";
 import { createClient } from "@/lib/supabase/client";
 import {
   craftDc,
+  describeVisibility,
   gp,
   nextId,
+  playerLabel,
+  recipeVisibility,
   searchRecipes,
   type CraftingIndex,
+  type CraftingPlayer,
   type Ingredient,
   type Recipe,
   type Resource,
@@ -28,6 +33,7 @@ export function RecipePanel({
   resources,
   index,
   professions,
+  players,
   onDone,
   onError,
 }: {
@@ -35,13 +41,16 @@ export function RecipePanel({
   resources: Resource[];
   index: CraftingIndex;
   professions: { key: string; title: string }[];
+  players: CraftingPlayer[];
   onDone: (message: string) => void;
   onError: (message: string) => void;
 }) {
   const [query, setQuery] = useState("");
   const [profession, setProfession] = useState("");
   const [tier, setTier] = useState("");
+  const [seenBy, setSeenBy] = useState("");
   const [editing, setEditing] = useState<string | null>(null);
+  const [sharing, setSharing] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -50,11 +59,38 @@ export function RecipePanel({
     let list = recipes;
     if (profession) list = list.filter((r) => r.profession === profession);
     if (tier) list = list.filter((r) => r.tier === Number(tier));
+
+    /*
+     * "Who can see it" narrows like the other two. A player's own id picks
+     * out what that one delver can read, the whole-party switch included,
+     * which is the question a DM actually asks: what is on their screen?
+     */
+    if (seenBy === "hidden" || seenBy === "shared" || seenBy === "everyone") {
+      list = list.filter(
+        (r) => recipeVisibility(r, index.viewersByRecipe.get(r.id)) === seenBy,
+      );
+    } else if (seenBy) {
+      list = list.filter(
+        (r) =>
+          r.shared_with_all ||
+          (index.viewersByRecipe.get(r.id) ?? []).includes(seenBy),
+      );
+    }
+
     return searchRecipes(list, query, index.professionTitles);
-  }, [recipes, query, profession, tier, index.professionTitles]);
+  }, [
+    recipes,
+    query,
+    profession,
+    tier,
+    seenBy,
+    index.professionTitles,
+    index.viewersByRecipe,
+  ]);
 
   const shown = showAll ? found : found.slice(0, PAGE);
   const open = editing ? (recipes.find((r) => r.id === editing) ?? null) : null;
+  const shared = sharing ? (recipes.find((r) => r.id === sharing) ?? null) : null;
 
   const categories = useMemo(
     () => [...new Set(recipes.map((r) => r.category))].sort(),
@@ -114,6 +150,25 @@ export function RecipePanel({
             </option>
           ))}
         </select>
+        <select
+          className="admin-input admin-input-md"
+          value={seenBy}
+          onChange={(event) => setSeenBy(event.target.value)}
+        >
+          <option value="">Seen by anyone</option>
+          <option value="hidden">Hidden from players</option>
+          <option value="shared">Shared with some</option>
+          <option value="everyone">Open to the party</option>
+          {players.length > 0 && (
+            <optgroup label="On one delver's screen">
+              {players.map((player) => (
+                <option key={player.user_id} value={player.user_id}>
+                  {playerLabel(player)}
+                </option>
+              ))}
+            </optgroup>
+          )}
+        </select>
         <span className="data-count">
           {found.length} of {recipes.length}
         </span>
@@ -123,6 +178,7 @@ export function RecipePanel({
           onClick={() => {
             setAdding(!adding);
             setEditing(null);
+            setSharing(null);
           }}
         >
           {adding ? "Cancel" : "New recipe"}
@@ -178,6 +234,24 @@ export function RecipePanel({
         </div>
       )}
 
+      {/* Same place, same reason. Keyed so it opens on the row's own state. */}
+      {shared && (
+        <div className="mt-4">
+          <RecipeSharing
+            key={shared.id}
+            recipe={shared}
+            players={players}
+            viewers={index.viewersByRecipe.get(shared.id) ?? []}
+            onDone={(message) => {
+              setSharing(null);
+              onDone(message);
+            }}
+            onError={onError}
+            onCancel={() => setSharing(null)}
+          />
+        </div>
+      )}
+
       <div className="data-table data-table-recipes mt-4">
         <div className="data-head">
           <span>ID</span>
@@ -188,17 +262,20 @@ export function RecipePanel({
           <span className="text-right">Cost</span>
           <span className="text-right">Sells</span>
           <span className="text-right">DC</span>
+          <span>Seen by</span>
           <span />
         </div>
 
         {shown.map((recipe) => {
           const cost = index.costByRecipe.get(recipe.id);
+          const viewers = index.viewersByRecipe.get(recipe.id);
+          const visibility = recipeVisibility(recipe, viewers);
 
           return (
             <div
               key={recipe.id}
               className="data-row"
-              data-editing={editing === recipe.id}
+              data-editing={editing === recipe.id || sharing === recipe.id}
             >
               <span className="data-id">{recipe.id}</span>
               <span className="data-name">
@@ -217,12 +294,29 @@ export function RecipePanel({
               <span className="text-right data-dim">
                 {cost ? craftDc(cost.craft_requirement) : "—"}
               </span>
+              <span>
+                <span className={`data-seen data-seen-${visibility}`}>
+                  {describeVisibility(recipe, viewers)}
+                </span>
+              </span>
               <span className="flex justify-end gap-2">
                 <button
                   type="button"
                   className="data-action"
                   onClick={() => {
+                    setSharing(sharing === recipe.id ? null : recipe.id);
+                    setEditing(null);
+                    setAdding(false);
+                  }}
+                >
+                  {sharing === recipe.id ? "Close" : "Share"}
+                </button>
+                <button
+                  type="button"
+                  className="data-action"
+                  onClick={() => {
                     setEditing(editing === recipe.id ? null : recipe.id);
+                    setSharing(null);
                     setAdding(false);
                   }}
                 >
@@ -518,6 +612,15 @@ function RecipeForm({
           </span>
         </label>
       </div>
+
+      {!recipe && (
+        <p className="admin-hint">
+          A new recipe is hidden from every player until you share it. Add
+          it, then use Share on its row to name who may see it — or to open
+          it to the whole party. The flag above is the fiction: whether the
+          party has the recipe in hand.
+        </p>
+      )}
 
       <div>
         <span className="admin-label">Effect or use</span>

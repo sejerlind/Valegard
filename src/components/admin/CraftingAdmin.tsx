@@ -52,6 +52,28 @@ export function CraftingAdmin({ data }: { data: CraftingData }) {
     );
   }
 
+  /*
+   * Resources but no recipes is not an empty database — it is a read the
+   * database refused, because this page asks every recipe for the column
+   * the visibility migration adds and a select that names a missing
+   * column fails whole. Said plainly here, because the alternative is a
+   * recipes tab that reads zero and looks like the truth.
+   */
+  if (data.recipes.length === 0) {
+    return (
+      <div className="admin-panel text-center">
+        <p className="font-serif text-[#b4a382]">
+          {data.resources.length} resources, and no recipes. Run{" "}
+          <span className="text-[#c9a861]">
+            supabase/migrations/2026-12-20_recipe_visibility.sql
+          </span>{" "}
+          — the recipes here are read with the column it adds, so until it
+          has been run the database answers with nothing at all.
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div>
       <div className="mb-6 flex flex-wrap gap-3">
@@ -93,6 +115,7 @@ export function CraftingAdmin({ data }: { data: CraftingData }) {
           resources={data.resources}
           index={index}
           professions={data.professions}
+          players={data.players}
           onDone={done}
           onError={failed}
         />
