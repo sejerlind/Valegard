@@ -2,46 +2,26 @@
 
 import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MAP_ART } from "@/data/world";
+import type { MapMarker } from "@/lib/map-markers";
 import { slugify } from "@/lib/slug";
-import { DISTRICTS, GATES, LANDMARKS, type MapPoint } from "@/data/world";
 
-type PinKind = "district" | "landmark" | "gate";
-
-type Pin = {
-  id: string;
-  name: string;
-  note: string;
-  kind: PinKind;
-  map: MapPoint;
-};
-
-/* One source of truth: the pins are built from the same lists the page
- * renders below the map, so a rename can never drift between the two. */
-const PINS: Pin[] = [
-  ...DISTRICTS.map((d) => ({
-    id: slugify(d.name),
-    name: d.name,
-    note: d.tags.join(" · "),
-    kind: "district" as const,
-    map: d.map,
-  })),
-  ...LANDMARKS.map((l) => ({
-    id: slugify(l.name),
-    name: l.name,
-    note: l.note ?? "",
-    kind: "landmark" as const,
-    map: l.map,
-  })),
-  ...GATES.map((g) => ({
-    id: slugify(g.name),
-    name: g.name,
-    note: g.note,
-    kind: "gate" as const,
-    map: g.map,
-  })),
-];
-
-export function CityMap() {
+/**
+ * The city map and its labels.
+ *
+ * The markers come from public.map_markers by way of the world page, so a
+ * place the DM adds at /admin/map appears here without a deploy. The same
+ * list renders the entries below the map, which is what lets a pin scroll
+ * to its own entry: both sides key off the slug of the name.
+ */
+export function CityMap({
+  markers,
+  drawNames,
+}: {
+  markers: MapMarker[];
+  /** From public.map_settings: has the art stopped carrying the names? */
+  drawNames: boolean;
+}) {
   const [hovered, setHovered] = useState<string | null>(null);
   const [pinned, setPinned] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
@@ -68,8 +48,7 @@ export function CityMap() {
     };
   }, [expanded]);
 
-  const activeId = hovered ?? pinned;
-  const active = PINS.find((pin) => pin.id === activeId) ?? null;
+  const activeSlug = hovered ?? pinned;
 
   /*
    * Deferred to an effect rather than run inside the click: closing the
@@ -92,60 +71,79 @@ export function CityMap() {
     return () => window.clearTimeout(timer);
   }, [expanded, pendingJump]);
 
-  const select = useCallback((pin: Pin) => {
-    setPinned(pin.id);
+  const select = useCallback((slug: string) => {
+    setPinned(slug);
     setExpanded(false);
-    setPendingJump(pin.id);
+    setPendingJump(slug);
   }, []);
 
   return (
     <div className="map-stage" data-expanded={expanded} ref={stageRef}>
       <div className="city-map">
         <Image
-          src="/valegard-map-v2.webp"
+          src={MAP_ART.src}
           alt="Map of Valegard: a walled circular city ringed by the Barrier, divided into six districts, with airship docks on the eastern edge."
-          width={1536}
-          height={1024}
+          width={MAP_ART.width}
+          height={MAP_ART.height}
           className="h-auto w-full select-none"
           sizes="(max-width: 1600px) 100vw, 1600px"
           priority
         />
 
-        {PINS.map((pin) => (
-          <button
-            key={pin.id}
-            type="button"
-            className="map-pin"
-            data-kind={pin.kind}
-            data-active={pin.id === activeId}
-            style={{ left: `${pin.map.x}%`, top: `${pin.map.y}%` }}
-            onMouseEnter={() => setHovered(pin.id)}
-            onMouseLeave={() => setHovered(null)}
-            onFocus={() => setHovered(pin.id)}
-            onBlur={() => setHovered(null)}
-            onClick={() => select(pin)}
-          >
-            <span className="sr-only">
-              {pin.name}
-              {pin.note ? ` — ${pin.note}` : ""}
-            </span>
-          </button>
-        ))}
+        {markers.map((marker) => {
+          const slug = slugify(marker.name);
+          const isActive = slug === activeSlug;
 
-        {active && (
-          <div
-            className="map-card"
-            role="status"
-            /* Flip the card inward near the edges so it stays on the image. */
-            data-flip-x={active.map.x > 62 ? "left" : "right"}
-            data-flip-y={active.map.y < 18 ? "below" : "above"}
-            style={{ left: `${active.map.x}%`, top: `${active.map.y}%` }}
-          >
-            <p className="map-card-name">{active.name}</p>
-            {active.note && <p className="map-card-note">{active.note}</p>}
-            <p className="map-card-kind">{active.kind}</p>
-          </div>
-        )}
+          /*
+           * A "hover" marker earns its name only when the map is big enough
+           * to hold it or the reader has asked: thirty names at once reads
+           * on a desktop and turns to mush on a phone.
+           *
+           * Pointing at one always names it, even while the art still has
+           * the names painted on: that hover label is the only feedback
+           * there is now that the card is gone, so it cannot wait for the
+           * nameless export.
+           */
+          const named =
+            (drawNames && (marker.label === "always" || expanded)) ||
+            isActive;
+
+          return (
+            <button
+              key={marker.id}
+              type="button"
+              className="map-pin"
+              data-kind={marker.kind}
+              data-active={isActive}
+              data-named={named}
+              data-size={marker.size}
+              style={{ left: `${marker.x}%`, top: `${marker.y}%` }}
+              onMouseEnter={() => setHovered(slug)}
+              onMouseLeave={() => setHovered(null)}
+              onFocus={() => setHovered(slug)}
+              onBlur={() => setHovered(null)}
+              onClick={() => select(slug)}
+            >
+              {named ? (
+                <>
+                  {/* Same chip the admin map draws, dot and all — one
+                      look for a marker wherever it is seen. */}
+                  <span className="map-pin-dot" aria-hidden="true" />
+                  <span className="map-pin-label" aria-hidden="true">
+                    {marker.name}
+                    {marker.note && (
+                      <span className="map-pin-note">({marker.note})</span>
+                    )}
+                  </span>
+                </>
+              ) : null}
+              <span className="sr-only">
+                {marker.name}
+                {marker.note ? ` — ${marker.note}` : ""}
+              </span>
+            </button>
+          );
+        })}
 
         <button
           type="button"

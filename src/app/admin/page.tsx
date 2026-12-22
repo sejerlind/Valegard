@@ -111,6 +111,12 @@ export default async function AdminPage() {
             &rarr;
           </span>
         </Link>
+        <Link href="/admin/map" className="toc-chip toc-chip-away">
+          The map
+          <span aria-hidden="true" className="ml-2 opacity-60">
+            &rarr;
+          </span>
+        </Link>
       </nav>
 
       <section id="board" className="scroll-mt-8">
